@@ -112,10 +112,14 @@ A video counts as watched when
 
 - YouTube shows its red progress bar at least as far as **Counts as watched from** (80 % by default). The bar comes from your watch history, so videos watched on your phone count too, as long as the history is switched on.
 - you played it that far in this browser,
-- you clicked the check button on its thumbnail, or
+- you clicked the check button on its thumbnail (it can also hide it on YouTube, see below), or
 - you used YouTube's own **Hide** or **Not interested**.
 
 **Settings > Forget Watched List** empties the list.
+
+### Block Channel Buttons and Logo Icon
+
+**Block Channel Buttons** shows the buttons that block a channel, on video cards and channel pages. **Filter Icon in YouTube Logo** draws a funnel in YouTube's logo. Both are on until you switch them off.
 
 ### Channel Picker in Subscriptions
 
@@ -123,7 +127,9 @@ Switch on **Channel Picker in Subscriptions** and every channel in YouTube's sid
 
 It is YouTube's own feed that is filtered, so videos you hid on another device stay hidden here too. Older videos of a channel come in as YouTube loads them, which can take a while when the channel posted long ago.
 
-Under **Hide Watched Videos**, **Also hide on YouTube** also runs YouTube's own **Hide** for watched videos in Subscriptions, so they are gone on your other devices too. It starts a few seconds after marking, so **Undo** still works.
+Under **Hide Watched Videos**, switch on **Check button also hides on YouTube** and the check button also runs YouTube's own **Hide**, so the video leaves your subscriptions on your phone and every other device. This starts a few seconds after the click, so **Undo** still works. YouTube only offers **Hide** in Subscriptions: a video you mark elsewhere is hidden there as soon as you open Subscriptions in this browser.
+
+Videos that count as watched because they were played are only hidden in this browser, unless you switch on **Also hide played videos on YouTube** under **Hide Watched Videos**.
 
 ---
 

@@ -24,54 +24,28 @@ const STORAGE_KEYS = [
 const WATCHED_SYNC_KEYS = ['ytfW0', 'ytfW1', 'ytfW2', 'ytfW3', 'ytfW4', 'ytfW5'];
 const DEFAULT_WATCHED_THRESHOLD = 80;
 
-/**
- * Saves data to sync AND local simultaneously.
- * @param {object} data     - Key-value pairs to be saved
- * @param {function} [cb]   - Optional callback after saving
- */
-function storageSave(data, cb) {
-    // Write to Sync (cross-device):
-    chrome.storage.sync.set(data, () => {
-        // Simultaneously update local backup:
-        chrome.storage.local.set(data, () => {
-            if (cb) cb();
-        });
-    });
-}
+// Settings are written to sync and local, and read back with local as fallback.
+const storageSave = (data, cb) => YTFStore.save(data, cb);
+const storageLoad = (keys, cb) => YTFStore.load(keys, cb);
 
-/**
- * Reads data — first from sync, then from local as fallback.
- * Intelligently combines both sources: local data fills gaps in sync.
- * @param {string[]} keys   - Array of keys to be read
- * @param {function} cb     - Callback with the read data
- */
-function storageLoad(keys, cb) {
-    chrome.storage.sync.get(keys, (syncData) => {
-        const syncHasData = keys.some(k => syncData[k] !== undefined);
-        if (syncHasData) {
-            // Sync has data — but supplement missing fields from local (fallback)
-            chrome.storage.local.get(keys, (localData) => {
-                const merged = {};
-                keys.forEach(k => {
-                    merged[k] = syncData[k] !== undefined ? syncData[k] : localData[k];
-                });
-                cb(merged);
-            });
-        } else {
-            // Sync is empty (e.g. directly after reload or no Google account) →
-            // Load completely from local:
-            chrome.storage.local.get(keys, (localData) => {
-                if (Object.keys(localData).length > 0) {
-                    console.log('[YTFilter] Sync empty — loading from local backup.');
-                    // Write local data back to sync (for later synchronization):
-                    chrome.storage.sync.set(localData);
-                }
-                cb(localData);
-            });
-        }
-    });
-}
-
+// Toggles that are on until the user switches them off.
+const DEFAULT_ON = ['blockButtons', 'logoIcon'];
+// Toggles drawn as check mark / cross instead of an eye.
+const CHECK_STYLE = [
+    'detox-redirect-subs', 'side-auto-expand-subs', 'side-show-sub-count', 'detox-sync-native-hide',
+    'detox-pip-scroll', 'detox-swap-comments', 'detox-original-titles', 'detox-subs-picker',
+    'detox-watched-button', 'detox-watched-youtube', 'detox-block-buttons', 'detox-logo-icon'
+];
+const DETOX_KEYS = {
+    'detox-redirect-subs': 'redirectHomeToSubs', 'detox-home-feed': 'hideHomeFeed', 'detox-sidebar': 'hideSidebar',
+    'detox-comments': 'hideComments', 'detox-shorts': 'hideShorts', 'detox-endscreen': 'hideEndscreen',
+    'detox-notifications': 'hideNotifications', 'detox-trending': 'hideTrending',
+    'detox-sync-native-hide': 'syncNativeHide', 'detox-pip-scroll': 'pipOnScroll',
+    'detox-swap-comments': 'swapComments', 'detox-original-titles': 'originalTitles',
+    'detox-hide-watched': 'hideWatched', 'detox-subs-picker': 'subsPicker',
+    'detox-watched-button': 'watchedButtonHide', 'detox-watched-youtube': 'watchedHideOnYouTube',
+    'detox-block-buttons': 'blockButtons', 'detox-logo-icon': 'logoIcon'
+};
 
 document.addEventListener('DOMContentLoaded', () => {
     const manifest = chrome.runtime.getManifest();
@@ -195,19 +169,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     ? settingsData.sidepanelSettings.showSubCount !== false
                     : (settingsData.sidepanelSettings[map[id]] || false);
             } else {
-                const map = {
-                    'detox-redirect-subs': 'redirectHomeToSubs', 'detox-home-feed': 'hideHomeFeed', 'detox-sidebar': 'hideSidebar',
-                    'detox-comments': 'hideComments', 'detox-shorts': 'hideShorts', 'detox-endscreen': 'hideEndscreen',
-                    'detox-notifications': 'hideNotifications', 'detox-trending': 'hideTrending',
-                    'detox-sync-native-hide': 'syncNativeHide', 'detox-pip-scroll': 'pipOnScroll',
-                    'detox-swap-comments': 'swapComments', 'detox-original-titles': 'originalTitles',
-                    'detox-hide-watched': 'hideWatched', 'detox-subs-picker': 'subsPicker',
-                    'detox-watched-youtube': 'watchedHideOnYouTube'
-                };
-                val = settingsData.detoxSettings[map[id]] || false;
+                const key = DETOX_KEYS[id];
+                const stored = settingsData.detoxSettings[key];
+                val = DEFAULT_ON.includes(key) ? stored !== false : !!stored;
             }
 
-            if (id === 'detox-redirect-subs' || id === 'side-auto-expand-subs' || id === 'side-show-sub-count' || id === 'detox-sync-native-hide' || id === 'detox-pip-scroll' || id === 'detox-swap-comments' || id === 'detox-original-titles' || id === 'detox-subs-picker' || id === 'detox-watched-youtube') {
+            el.dataset.on = val ? 'true' : '';
+            if (CHECK_STYLE.includes(id)) {
                 setIcon(el, val ? 'active' : 'inactive');
             } else {
                 setIcon(el, val ? 'hidden' : 'visible');
@@ -218,16 +186,25 @@ document.addEventListener('DOMContentLoaded', () => {
         const threshold = document.getElementById('watched-threshold');
         threshold.value = String(settingsData.detoxSettings.watchedThreshold || DEFAULT_WATCHED_THRESHOLD);
         document.getElementById('watched-threshold-row').hidden = !settingsData.detoxSettings.hideWatched;
+        document.getElementById('watched-button-row').hidden = !settingsData.detoxSettings.hideWatched;
         document.getElementById('watched-youtube-row').hidden = !settingsData.detoxSettings.hideWatched;
     }
 
-    // "New" tags disappear once their setting has been touched.
+    // "New" tags disappear once their setting has been switched on or touched.
     function updateNewTags() {
         chrome.storage.local.get(['touchedNew'], data => {
-            const touched = data.touchedNew || [];
+            const touched = new Set(data.touchedNew || []);
+            let changed = false;
             document.querySelectorAll('.new-tag').forEach(tag => {
-                tag.hidden = touched.includes(tag.dataset.new);
+                const id = tag.dataset.new;
+                // Already on, e.g. switched on before the tag existed.
+                if (!touched.has(id) && document.querySelector(`.eye-toggle[data-id="${id}"]`)?.dataset.on) {
+                    touched.add(id);
+                    changed = true;
+                }
+                tag.hidden = touched.has(id);
             });
+            if (changed) chrome.storage.local.set({ touchedNew: [...touched] });
         });
     }
 
@@ -258,7 +235,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const now = Date.now();
         chrome.storage.sync.remove(WATCHED_SYNC_KEYS, () => {
             chrome.storage.sync.set({ watchedClearedAt: now }, () => {
-                chrome.storage.local.set({ watchedVideos: [], watchedClearSeen: now }, updateWatchedCount);
+                chrome.storage.local.set({ watchedVideos: [], watchedPending: [], watchedClearSeen: now }, updateWatchedCount);
             });
         });
     };
@@ -306,17 +283,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     : !!settingsData.sidepanelSettings[key];
                 settingsData.sidepanelSettings[key] = !current;
             } else {
-                const map = {
-                    'detox-redirect-subs': 'redirectHomeToSubs', 'detox-home-feed': 'hideHomeFeed', 'detox-sidebar': 'hideSidebar',
-                    'detox-comments': 'hideComments', 'detox-shorts': 'hideShorts', 'detox-endscreen': 'hideEndscreen',
-                    'detox-notifications': 'hideNotifications', 'detox-trending': 'hideTrending',
-                    'detox-sync-native-hide': 'syncNativeHide', 'detox-pip-scroll': 'pipOnScroll',
-                    'detox-swap-comments': 'swapComments', 'detox-original-titles': 'originalTitles',
-                    'detox-hide-watched': 'hideWatched', 'detox-subs-picker': 'subsPicker',
-                    'detox-watched-youtube': 'watchedHideOnYouTube'
-                };
-                const key = map[id];
-                settingsData.detoxSettings[key] = !settingsData.detoxSettings[key];
+                const key = DETOX_KEYS[id];
+                const stored = settingsData.detoxSettings[key];
+                settingsData.detoxSettings[key] = DEFAULT_ON.includes(key) ? stored === false : !stored;
             }
             saveGlobalState();
             updateEyeVisuals();
@@ -379,6 +348,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
             if (data.extensionEnabled !== undefined) settingsData.extensionEnabled = data.extensionEnabled;
+
+            // Up to 4.5.3 "Also hide on YouTube" covered the check button too.
+            const detox = settingsData.detoxSettings;
+            if (detox.watchedButtonHide === undefined && detox.watchedHideOnYouTube) {
+                detox.watchedButtonHide = true;
+                storageSave({ detoxSettings: detox });
+            }
 
             applyAppearance();
             updatePowerToggleUI();

@@ -71,9 +71,16 @@
                             <option value="95">95 %</option>
                         </select>
                     </div>
+                    <div class="detox-row sub-row" id="watched-button-row">
+                        <div class="row-label">
+                            <label data-i18n="watchedButtonOnYouTube">Check button also hides on YouTube</label>
+                            <span class="new-tag" data-new="detox-watched-button" data-i18n="newTag">New</span>
+                        </div>
+                        <div class="eye-toggle" data-id="detox-watched-button"></div>
+                    </div>
                     <div class="detox-row sub-row" id="watched-youtube-row">
                         <div class="row-label">
-                            <label data-i18n="watchedOnYouTube">Also hide on YouTube</label>
+                            <label data-i18n="watchedOnYouTube">Also hide played videos on YouTube</label>
                             <span class="new-tag" data-new="detox-watched-youtube" data-i18n="newTag">New</span>
                         </div>
                         <div class="eye-toggle" data-id="detox-watched-youtube"></div>
@@ -120,12 +127,26 @@
                         <div class="eye-toggle" data-id="detox-pip-scroll"></div>
                     </div>
                     <div class="detox-row">
-                        <label data-i18n="swapComments">Swap Comments &amp; Related Videos</label>
+                        <div class="row-label">
+                            <label data-i18n="swapComments">Swap Comments &amp; Related Videos</label>
+                            <span class="new-tag" data-new="detox-swap-comments" data-i18n="newTag">New</span>
+                        </div>
                         <div class="eye-toggle" data-id="detox-swap-comments"></div>
                     </div>
                     <div class="detox-row">
-                        <label data-i18n="originalTitles">Show Original Titles</label>
+                        <div class="row-label">
+                            <label data-i18n="originalTitles">Show Original Titles</label>
+                            <span class="new-tag" data-new="detox-original-titles" data-i18n="newTag">New</span>
+                        </div>
                         <div class="eye-toggle" data-id="detox-original-titles"></div>
+                    </div>
+                    <div class="detox-row">
+                        <label data-i18n="blockButtons">Block Channel Buttons</label>
+                        <div class="eye-toggle" data-id="detox-block-buttons"></div>
+                    </div>
+                    <div class="detox-row">
+                        <label data-i18n="logoIcon">Filter Icon in YouTube Logo</label>
+                        <div class="eye-toggle" data-id="detox-logo-icon"></div>
                     </div>
                 </div>
             </div>
@@ -261,6 +282,7 @@
             </div>
         </main>
     </div>
+    <script src="store.js"></script>
     <script src="popup.js"></script>
 </body>
 

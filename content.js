@@ -66,7 +66,7 @@
   //
   function loadSettings() {
     // Chrome reads the following keys from sync storage (cross-device):
-    chrome.storage.sync.get(
+    YTFStore.load(
       ['detoxSettings', 'sidepanelSettings', 'channelRules', 'blockedVideos', 'blockedChannels', 'extensionEnabled', 'subsView'],
       (data) => {
 
@@ -100,12 +100,15 @@
         YTFWatched.configure({
           enabled: settings.detoxSettings.hideWatched,
           threshold: settings.detoxSettings.watchedThreshold,
+          // Up to 4.5.3 "Also hide on YouTube" covered the check button too.
+          buttonHides: settings.detoxSettings.watchedButtonHide ?? settings.detoxSettings.watchedHideOnYouTube,
           alsoOnYouTube: settings.detoxSettings.watchedHideOnYouTube
         });
         YTFPicker.configure({ enabled: settings.detoxSettings.subsPicker, view: settings.subsView });
         refilter();             // Filter all videos on the page
         if (settings.sidepanelSettings.autoExpandSubs) autoExpandSubscriptions();
         settingsLoaded = true;
+        replaceLogoIcon();
         scheduleSubCount();     // Show / hide the subscription counter
         updatePip();
         updateSwap();
@@ -116,7 +119,7 @@
 
   // Wenn sich die Einstellungen im Popup ändern → Seite sofort neu filtern
   // These keys are data, not settings: their modules handle changes themselves.
-  const DATA_KEYS = ['watchedVideos', 'watchedClearSeen', 'subsChannels', 'touchedNew'];
+  const DATA_KEYS = ['watchedVideos', 'watchedClearSeen', 'watchedPending', 'subsChannels', 'touchedNew', 'syncFailed'];
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && !Object.keys(changes).every(key => DATA_KEYS.includes(key))) loadSettings();
     // The channel choice of the subscriptions page, changed on another device or tab.
@@ -348,8 +351,8 @@
 
         /* ── YouTube-Logo Anpassung (Playbutton → Filter) ── */
         /* Verstecke das weiße Play-Dreieck im Logo */
-        ytd-topbar-logo-renderer #logo-icon svg g g:first-child path:nth-child(2),
-        #logo-icon svg g g:first-child path:nth-child(2) {
+        body.ytf-logo-icon ytd-topbar-logo-renderer #logo-icon svg g g:first-child path:nth-child(2),
+        body.ytf-logo-icon #logo-icon svg g g:first-child path:nth-child(2) {
           display: none !important;
         }
       `;
@@ -408,6 +411,8 @@
     body.classList.toggle('hide-endscreen',      !!activeRules.hideEndscreen);
     body.classList.toggle('hide-notifications',  !!activeRules.hideNotifications);
     body.classList.toggle('hide-sidebar',        !!activeRules.hideSidebar);
+
+    body.classList.toggle('ytf-logo-icon',       d.logoIcon !== false);
 
     // Seitenleisten-Klassen (side-hide-*):
     body.classList.toggle('side-hide-home',    !!s.hideHome);
@@ -819,7 +824,12 @@
   //
   function replaceLogoIcon() {
     // Runs on every change of the page: look for the logo only while it lacks the funnel.
-    if (!extensionEnabled || document.getElementsByClassName('ytf-filter-logo-path').length) return;
+    if (!extensionEnabled || !settingsLoaded) return;
+    if (settings.detoxSettings.logoIcon === false) {
+      document.querySelectorAll('.ytf-filter-logo-path').forEach(el => el.remove());
+      return;
+    }
+    if (document.getElementsByClassName('ytf-filter-logo-path').length) return;
     // Find the container that holds the paths for the red box and the triangle:
     const logoIconGroup = document.querySelector(
       'ytd-topbar-logo-renderer #logo-icon svg g g:first-child, #logo-icon svg g g:first-child'
@@ -1243,7 +1253,7 @@
       const handle = chanHandle || chanName;
       const name   = chanName   || chanHandle;
 
-      chrome.storage.sync.get(['blockedChannels'], (data) => {
+      YTFStore.load(['blockedChannels'], (data) => {
         const list = (data.blockedChannels || []).map(b =>
           typeof b === 'string' ? { handle: b, name: b } : b
         );
@@ -1254,7 +1264,7 @@
         )) {
           list.push({ handle, name, addedAt: Date.now() });
           settings.blockedChannels = list;
-          chrome.storage.sync.set({ blockedChannels: list }, () => {
+          YTFStore.save({ blockedChannels: list }, () => {
             videoNode.style.display = 'none';
             videoNode.dataset.filtered = 'true_blocked';
             videoNode.dataset.ytfVideo = getCardKey(videoNode, chanName, chanHandle);
@@ -1333,7 +1343,7 @@
 
     if (isBlocked) {
       shouldHide = true;
-    } else if (isFollowed) {
+    } else if (isFollowed || settings.detoxSettings.blockButtons === false) {
       videoNode.querySelectorAll('.ytf-block-btn').forEach(btn => btn.remove());
     } else {
       // Block-Button einbinden (nur wenn noch nicht blockiert):
@@ -1656,7 +1666,7 @@
     // The header of the current layout holds the name in a heading only.
     const heading = chanName ||
       document.querySelector('ytd-browse:not([hidden]) yt-page-header-renderer h1')?.textContent.trim();
-    if (YTFPicker.isSubscribed(heading, chanHandle)) {
+    if (settings.detoxSettings.blockButtons === false || YTFPicker.isSubscribed(heading, chanHandle)) {
       document.querySelectorAll('.ytf-block-channel-header, .ytf-block-channel-name-icon')
         .forEach(el => el.remove());
       return;
@@ -1664,14 +1674,14 @@
 
     const blockThisChannel = () => {
       if (confirm(`Block "${chanName || handleToBlock}"? All videos from this channel will be hidden everywhere.`)) {
-        chrome.storage.sync.get(['blockedChannels'], (data) => {
+        YTFStore.load(['blockedChannels'], (data) => {
           const list = (data.blockedChannels || []).map(b =>
             typeof b === 'string' ? { handle: b, name: b } : b
           );
           if (!list.some(b => normalizeText(b.handle) === normHandle)) {
             list.push({ handle: handleToBlock, name: chanName || handleToBlock, addedAt: Date.now() });
             settings.blockedChannels = list;
-            chrome.storage.sync.set({ blockedChannels: list }, () => {
+            YTFStore.save({ blockedChannels: list }, () => {
               window.location.replace('/');
             });
           }
