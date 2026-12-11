@@ -250,5 +250,26 @@
                     },
     "website": {
                         "message":  "Website"
-                    }
+                    },
+    "hideWatched":  { "message": "Hide Watched Videos" },
+    "watchedFrom":  { "message": "Counts as watched from" },
+    "subsPicker":  { "message": "Channel Picker in Subscriptions" },
+    "newTag":  { "message": "New" },
+    "watchedListLabel":  { "message": "Watched Videos" },
+    "watchedRemembered":  { "message": "remembered on this device." },
+    "forgetWatched":  { "message": "Forget Watched List" },
+    "forgetWatchedConfirm":  { "message": "Forget all watched videos? Videos with YouTube's red progress bar are remembered again." },
+    "markWatched":  { "message": "Mark as watched (never show again)" },
+    "markedWatched":  { "message": "Marked as watched" },
+    "undo":  { "message": "Undo" },
+    "pickerLabel":  { "message": "Channels shown" },
+    "pickerAll":  { "message": "All channels" },
+    "pickerSelected":  { "message": "Only selected channels" },
+    "pickerExcept":  { "message": "All but the selected channels" },
+    "pickerChosen":  { "message": "Selected channels" },
+    "pickerSearch":  { "message": "Search channels" },
+    "pickerClear":  { "message": "Clear selection" },
+    "pickAdd":  { "message": "Add to your selection" },
+    "pickRemove":  { "message": "Remove from your selection" },
+    "watchedOnYouTube":  { "message": "Also hide on YouTube" }
 }

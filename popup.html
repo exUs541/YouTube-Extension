@@ -55,6 +55,37 @@
                     <p data-i18n="generalSub">Global detox and redirection controls.</p>
                 </div>
                 <div class="section no-scroll">
+                    <div class="detox-row">
+                        <div class="row-label">
+                            <label data-i18n="hideWatched">Hide Watched Videos</label>
+                            <span class="new-tag" data-new="detox-hide-watched" data-i18n="newTag">New</span>
+                        </div>
+                        <div class="eye-toggle" data-id="detox-hide-watched"></div>
+                    </div>
+                    <div class="detox-row sub-row" id="watched-threshold-row">
+                        <label for="watched-threshold" data-i18n="watchedFrom">Counts as watched from</label>
+                        <select id="watched-threshold">
+                            <option value="25">25 %</option>
+                            <option value="50">50 %</option>
+                            <option value="80">80 %</option>
+                            <option value="95">95 %</option>
+                        </select>
+                    </div>
+                    <div class="detox-row sub-row" id="watched-youtube-row">
+                        <div class="row-label">
+                            <label data-i18n="watchedOnYouTube">Also hide on YouTube</label>
+                            <span class="new-tag" data-new="detox-watched-youtube" data-i18n="newTag">New</span>
+                        </div>
+                        <div class="eye-toggle" data-id="detox-watched-youtube"></div>
+                    </div>
+                    <div class="detox-row">
+                        <div class="row-label">
+                            <label data-i18n="subsPicker">Channel Picker in Subscriptions</label>
+                            <span class="new-tag" data-new="detox-subs-picker" data-i18n="newTag">New</span>
+                        </div>
+                        <div class="eye-toggle" data-id="detox-subs-picker"></div>
+                    </div>
+                    <hr class="divider">
                     <div class="detox-row"><label data-i18n="redirectHome">Redirect Home to Subs</label>
                         <div class="eye-toggle" data-id="detox-redirect-subs"></div>
                     </div>
@@ -207,6 +238,14 @@
                         <div class="color-row">
                             <input type="color" id="primary-color" value="#ff0000">
                             <input type="text" id="hex-color" placeholder="#ff0000" maxlength="7">
+                        </div>
+                    </div>
+                    <hr class="divider">
+                    <div class="watched-section">
+                        <label class="setting-label" data-i18n="watchedListLabel">Watched Videos</label>
+                        <p class="backup-hint"><span id="watched-count">0</span> <span data-i18n="watchedRemembered">remembered on this device.</span></p>
+                        <div class="backup-row">
+                            <button id="forget-watched-btn" class="backup-btn" data-i18n="forgetWatched">Forget Watched List</button>
                         </div>
                     </div>
                     <hr class="divider">

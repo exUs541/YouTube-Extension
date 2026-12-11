@@ -104,6 +104,29 @@ The **General** tab contains global toggles that affect the entire YouTube site.
 
 ---
 
+### Hide Watched Videos
+
+Switch on **Hide Watched Videos** and videos you have seen are hidden on the home feed, in your subscriptions, in search, on channel pages and in the recommendations. Your history and playlists stay complete.
+
+A video counts as watched when
+
+- YouTube shows its red progress bar at least as far as **Counts as watched from** (80 % by default). The bar comes from your watch history, so videos watched on your phone count too, as long as the history is switched on.
+- you played it that far in this browser,
+- you clicked the check button on its thumbnail, or
+- you used YouTube's own **Hide** or **Not interested**.
+
+**Settings > Forget Watched List** empties the list.
+
+### Channel Picker in Subscriptions
+
+Switch on **Channel Picker in Subscriptions** and every channel in YouTube's sidebar gets a checkbox. Tick the channels you want, and your subscriptions show only their videos. The search field above the list finds a channel by name, also without accents, and the cross beside it clears your choice. Above the videos, three icons switch the feed: **all channels** (grid), **only your choice** (eye) and **all but your choice** (crossed-out eye). The channels you ticked are listed beside them with their pictures; the cross on a name removes that channel.
+
+It is YouTube's own feed that is filtered, so videos you hid on another device stay hidden here too. Older videos of a channel come in as YouTube loads them, which can take a while when the channel posted long ago.
+
+Under **Hide Watched Videos**, **Also hide on YouTube** also runs YouTube's own **Hide** for watched videos in Subscriptions, so they are gone on your other devices too. It starts a few seconds after marking, so **Undo** still works.
+
+---
+
 ## 5. Sidepanel Customization
 
 The **Sidepanel** tab lets you hide specific sections from YouTube's left navigation bar (the sidebar you see on the YouTube homepage).
@@ -202,11 +225,13 @@ The **Blocked** tab is for **completely blocking channels**. When you block a ch
 4. Done! All videos from this channel are now hidden
 
 #### Method 2: Directly on YouTube
-On every video card on YouTube, you'll see a small **🚫 icon** right next to the channel name. This appears on:
+On video cards of channels you don't subscribe to, you'll see a small **🚫 icon** right next to the channel name. This appears on:
 - The homepage
 - Search results
 - The recommendation sidebar (when watching a video)
 - Any other page where videos with channel names are shown
+
+Channels you subscribe to get no icon; the Subscriptions page has none at all. To block one of them anyway, add its handle in the **Blocked** tab. The extension knows your subscriptions from YouTube's sidebar.
 
 **To block a channel:**
 1. Find any video from the channel you want to block
@@ -283,9 +308,10 @@ You can always check what's new in the **Changelog** tab (📜) inside the exten
 
 ### ❓ The 🚫 block button doesn't appear next to channel names
 **Possible causes:**
-1. The extension might not be loaded – go to `chrome://extensions` and check if it's enabled
-2. The YouTube page was opened before the extension was installed – **close the tab and open a new one**
-3. After updating the extension, you need to **reload it** (`chrome://extensions` → click the ⟳ reload button) and **open a new YouTube tab**
+1. You subscribe to the channel: those get no block button
+2. The extension might not be loaded – go to `chrome://extensions` and check if it's enabled
+3. The YouTube page was opened before the extension was installed – **close the tab and open a new one**
+4. After updating the extension, you need to **reload it** (`chrome://extensions` → click the ⟳ reload button) and **open a new YouTube tab**
 
 ### ❓ I blocked a channel but their videos still show up
 **Solutions:**

@@ -48,7 +48,8 @@
     sidepanelSettings:{},
     channelRules:     [],
     blockedVideos:    [],
-    blockedChannels:  []
+    blockedChannels:  [],
+    subsView:         {}
   };
 
   // Master switch: when false, all filter/UI functions below no-op.
@@ -66,7 +67,7 @@
   function loadSettings() {
     // Chrome reads the following keys from sync storage (cross-device):
     chrome.storage.sync.get(
-      ['detoxSettings', 'sidepanelSettings', 'channelRules', 'blockedVideos', 'blockedChannels', 'extensionEnabled'],
+      ['detoxSettings', 'sidepanelSettings', 'channelRules', 'blockedVideos', 'blockedChannels', 'extensionEnabled', 'subsView'],
       (data) => {
 
         // If the extension is disabled → undo everything and stop
@@ -83,6 +84,7 @@
         settings.sidepanelSettings= data.sidepanelSettings|| {};
         settings.channelRules     = data.channelRules     || [];
         settings.blockedVideos    = data.blockedVideos    || [];
+        settings.subsView         = data.subsView         || {};
 
         // IMPORTANT: blockedChannels can contain old string entries or new objects.
         // We normalize everything to objects with { handle, name }.
@@ -95,7 +97,13 @@
         // Call functions that filter the page:
         initBaseStyles();       // Set up CSS classes for hiding
         updateContextualUI();   // Apply classes to <body> (hide-shorts, etc.)
-        filterAll();            // Filter all videos on the page
+        YTFWatched.configure({
+          enabled: settings.detoxSettings.hideWatched,
+          threshold: settings.detoxSettings.watchedThreshold,
+          alsoOnYouTube: settings.detoxSettings.watchedHideOnYouTube
+        });
+        YTFPicker.configure({ enabled: settings.detoxSettings.subsPicker, view: settings.subsView });
+        refilter();             // Filter all videos on the page
         if (settings.sidepanelSettings.autoExpandSubs) autoExpandSubscriptions();
         settingsLoaded = true;
         scheduleSubCount();     // Show / hide the subscription counter
@@ -107,8 +115,25 @@
   }
 
   // Wenn sich die Einstellungen im Popup ändern → Seite sofort neu filtern
+  // These keys are data, not settings: their modules handle changes themselves.
+  const DATA_KEYS = ['watchedVideos', 'watchedClearSeen', 'subsChannels', 'touchedNew'];
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local') loadSettings();
+    if (area === 'local' && !Object.keys(changes).every(key => DATA_KEYS.includes(key))) loadSettings();
+    // The channel choice of the subscriptions page, changed on another device or tab.
+    else if (area === 'sync' && changes.subsView) loadSettings();
+  });
+
+  YTFWatched.start({
+    refilter,
+    hide: () => keepPosition(filterAll),
+    show: () => keepPosition(refilter),
+  });
+  YTFPicker.start({
+    listSidebarChannels,
+    onChange(view) {
+      settings.subsView = view;
+      refilter();
+    }
   });
 
   // Beim ersten Laden der Seite → Einstellungen laden
@@ -482,6 +507,27 @@
     return links;
   }
 
+  // Name, handle and sidebar entry of every subscribed channel. `partial`
+  // is set while YouTube has not added the entries behind "Show more" yet.
+  function listSidebarChannels() {
+    const channels = [];
+    if (!extensionEnabled) return channels;
+    findSubscriptionsTitleLinks().forEach(({ section }) => {
+      const more = section.querySelector('ytd-guide-collapsible-entry-renderer');
+      if (more && !more.querySelector('#expandable-items ytd-guide-entry-renderer')) channels.partial = true;
+      section.querySelectorAll('ytd-guide-entry-renderer a[href]').forEach(a => {
+        let path;
+        try { path = new URL(a.href).pathname; } catch (e) { return; }
+        if (!CHANNEL_HREF_RE.test(path)) return;
+        const name = (a.getAttribute('title') || a.querySelector('.title')?.textContent || '').trim();
+        const handle = path.match(/^\/(@[^/]+)/);
+        const entry = a.closest('ytd-guide-entry-renderer');
+        if (name) channels.push({ name, handle: handle ? handle[1] : path, entry });
+      });
+    });
+    return channels;
+  }
+
   function removeSubCount() {
     document.querySelectorAll('.' + SUB_COUNT_CLASS).forEach(el => el.remove());
   }
@@ -662,7 +708,9 @@
   const FEED_STUCK_MS    = 2500;  // in view this long without a change = stuck
   const FEED_MAX_WAIT_MS = 10000; // longest pause between two attempts
   const FEED_MAX_NUDGES  = 15;    // then give up (end of feed or YouTube error)
-  const feedWatch = new WeakMap();
+  const FEED_MAX_DRY     = 20;    // loads in a row without a visible video, then stop
+  let feedWatch = new WeakMap();
+  let dryFeeds  = new WeakMap();  // per video list: visible cards and loads since
 
   function nudgeStuckFeed() {
     if (!extensionEnabled || document.visibilityState !== 'visible') return;
@@ -686,6 +734,16 @@
 
       const pause = Math.min(FEED_STUCK_MS * (state.nudges + 1), FEED_MAX_WAIT_MS);
       if (state.nudges >= FEED_MAX_NUDGES || Date.now() - state.since < pause) return;
+
+      // With almost everything watched or not selected, YouTube would otherwise
+      // load years of videos. Scrolling still loads more.
+      const list = el.parentElement;
+      const dry = dryFeeds.get(list) || { shown: -1, loads: 0 };
+      const shown = list.querySelectorAll(':scope > :not([hidden]):not(ytd-continuation-item-renderer)').length;
+      if (shown > dry.shown) { dry.shown = shown; dry.loads = 0; }
+      dryFeeds.set(list, dry);
+      if (dry.loads >= FEED_MAX_DRY) return;
+      dry.loads++;
       state.nudges++;
       state.since = Date.now();
       moveOutAndBack(el);
@@ -760,7 +818,8 @@
   // funnel symbol (filter) to strengthen the extension's branding.
   //
   function replaceLogoIcon() {
-    if (!extensionEnabled) return;
+    // Runs on every change of the page: look for the logo only while it lacks the funnel.
+    if (!extensionEnabled || document.getElementsByClassName('ytf-filter-logo-path').length) return;
     // Find the container that holds the paths for the red box and the triangle:
     const logoIconGroup = document.querySelector(
       'ytd-topbar-logo-renderer #logo-icon svg g g:first-child, #logo-icon svg g g:first-child'
@@ -1236,7 +1295,6 @@
     }
 
     // Video information:
-    const duration       = parseDuration(getDurationText(videoNode));
     const isAVideoShort  = isShort(videoNode);
 
     // Normalized versions for comparisons:
@@ -1248,6 +1306,9 @@
       normalizeText(r.handle) === normChanHandle ||
       normalizeText(r.name)   === normChanName
     );
+    // Only channel rules ask for the length, and reading it makes the browser
+    // lay the page out: not for hundreds of cards without a rule.
+    const duration = rule ? parseDuration(getDurationText(videoNode)) : null;
 
     let shouldHide  = false; // Soll das Video versteckt werden?
     let forcedShow  = false; // Soll das Video IMMER gezeigt werden (überschreibt shouldHide)?
@@ -1265,8 +1326,15 @@
              (normChanName   && bName   && normChanName   === bName);
     });
 
+    // Subscribed channels get no block button: the user follows them on purpose.
+    // The Subscriptions page holds no others.
+    const isFollowed = !!videoNode.closest('ytd-browse[page-subtype="subscriptions"]') ||
+      YTFPicker.isSubscribed(chanName, chanHandle);
+
     if (isBlocked) {
       shouldHide = true;
+    } else if (isFollowed) {
+      videoNode.querySelectorAll('.ytf-block-btn').forEach(btn => btn.remove());
     } else {
       // Block-Button einbinden (nur wenn noch nicht blockiert):
       // chanElement = das DOM-Element mit dem Kanalnamen (für die Platzierung)
@@ -1327,22 +1395,69 @@
     }
 
     // ── Ergebnis anwenden ─────────────────────────────────────
-    if (shouldHide && !forcedShow) {
+    const ruleHidden = shouldHide && !forcedShow;
+    // Watched videos and the channel picker only hide here: they never click
+    // YouTube's own "Hide" (see "Sync Hide with YouTube").
+    const isWatched = YTFWatched.check(videoNode);
+    const notPicked = YTFPicker.hides(chanName, chanHandle);
+    videoNode.toggleAttribute('data-ytf-title-moot', isWatched || notPicked);
+
+    if (ruleHidden || isWatched || notPicked) {
       videoNode.style.display = 'none';
       videoNode.setAttribute('hidden', 'true');
       videoNode.dataset.filtered = 'true_blocked';
       videoNode.dataset.ytfVideo = cardKey;
 
       // NEW: Trigger YouTube's internal hide function if enabled (using a queue)
-      if (settings.detoxSettings.syncNativeHide && !videoNode.dataset.nativelyHidden) {
+      if (ruleHidden && settings.detoxSettings.syncNativeHide && !videoNode.dataset.nativelyHidden) {
           addToNativeHideQueue(videoNode, isBlocked);
       }
     } else {
       videoNode.style.display = '';
       videoNode.removeAttribute('hidden');
       videoNode.dataset.filtered = 'true';
+      YTFWatched.addButton(videoNode);
     }
   }
+
+  // Settings, lists or the page changed: judge every card again, in one go so
+  // that nothing flashes.
+  function refilter() {
+    document.querySelectorAll('[data-filtered]').forEach(el => {
+      // A hidden card that lost its video (YouTube's "Video removed" notice)
+      // has nothing left to judge: it stays hidden.
+      if (el.dataset.filtered === 'true_blocked' && !getCardKey(el)) return;
+      el.style.display = '';
+      el.removeAttribute('hidden');
+      delete el.dataset.filtered;
+    });
+    feedWatch = new WeakMap();
+    dryFeeds = new WeakMap();
+    filterAll();
+  }
+
+  // Hides or brings back videos without moving the page under the reader. A
+  // page that gets shorter would pull the reader up, and the browser's scroll
+  // anchoring can follow a card that moves: hold the height and the position.
+  function keepPosition(change) {
+    const root = document.documentElement;
+    const x = window.scrollX, y = window.scrollY;
+    root.style.minHeight = `${y + window.innerHeight}px`;
+    root.style.overflowAnchor = 'none';
+    change();
+    window.scrollTo(x, y);
+    requestAnimationFrame(() => {
+      window.scrollTo(x, y);
+      root.style.overflowAnchor = '';
+    });
+  }
+
+  // The held height goes away as the reader scrolls up.
+  window.addEventListener('scroll', () => {
+    const root = document.documentElement;
+    const held = parseFloat(root.style.minHeight);
+    if (held) root.style.minHeight = `${Math.min(held, window.scrollY + window.innerHeight)}px`;
+  }, { passive: true });
 
 
   // ════════════════════════════════════════════════════════════
@@ -1374,7 +1489,8 @@
       'ytd-compact-video-renderer',  // Empfehlungsliste beim Video ← wichtig für deine Anfrage!
       'yt-lockup-view-model',        // Neues YouTube-Layout
       'ytd-rich-grid-media',
-      'ytd-reel-item-renderer'       // Shorts-Zeilen
+      'ytd-reel-item-renderer',      // Shorts-Zeilen
+      'ytm-shorts-lockup-view-model' // Shorts shelves of the newer layout
     ];
     document.querySelectorAll(videoSelectors.join(',')).forEach(processVideo);
   }
@@ -1389,6 +1505,7 @@
   // When a new video element is added → call processVideo().
   //
   const observer = new MutationObserver((mutations) => {
+    if (!chrome.runtime?.id) return shutDown();
     updateContextualUI();
     replaceLogoIcon();
     if (settings.sidepanelSettings.autoExpandSubs) autoExpandSubscriptions();
@@ -1407,7 +1524,8 @@
           'ytd-compact-video-renderer',
           'yt-lockup-view-model',
           'ytd-rich-grid-media',
-          'ytd-reel-item-renderer'
+          'ytd-reel-item-renderer',
+          'ytm-shorts-lockup-view-model'
         ];
 
         // Case A: The added node is a video element:
@@ -1416,6 +1534,14 @@
         } else {
           // Case B: The node contains video elements:
           videoSelectors.forEach(sel => node.querySelectorAll(sel).forEach(processVideo));
+        }
+
+        // YouTube may add the "watched" bar after the card: check its cards again.
+        const bar = node.matches(YTFWatched.PROGRESS_SELECTOR)
+          ? node : node.querySelector(YTFWatched.PROGRESS_SELECTOR);
+        for (let card = bar?.closest(YTFWatched.CARD_SELECTOR); card;
+             card = card.parentElement?.closest(YTFWatched.CARD_SELECTOR)) {
+          processVideo(card);
         }
       }
     }
@@ -1433,11 +1559,29 @@
   // Called when the user toggles the extension off.
   // Removes all our CSS classes and elements from the page.
   //
+  // After a reload or update of the extension this script stays in open tabs,
+  // without access to it. Take everything back and stop, instead of failing on
+  // every timer; a reloaded tab gets the new script.
+  const timers = [];
+  function every(ms, task) {
+    timers.push(setInterval(() => (chrome.runtime?.id ? task() : shutDown()), ms));
+  }
+  function shutDown() {
+    timers.forEach(clearInterval);
+    observer.disconnect();
+    if (!extensionEnabled) return;
+    extensionEnabled = false;
+    disableAll();
+  }
+
   function disableAll() {
     // Put comments and recommendations back (extensionEnabled is false here):
     updateSwap();
     // ... and YouTube's own titles:
     updateTitles();
+    // Remove the check buttons and the channel picker:
+    YTFWatched.configure({ enabled: false });
+    YTFPicker.configure({ enabled: false });
 
     // Remove our style tags:
     document.getElementById('yt-filter-priority-styles')?.remove();
@@ -1506,6 +1650,15 @@
 
     if (isBlocked) {
       window.location.replace('/');
+      return;
+    }
+
+    // The header of the current layout holds the name in a heading only.
+    const heading = chanName ||
+      document.querySelector('ytd-browse:not([hidden]) yt-page-header-renderer h1')?.textContent.trim();
+    if (YTFPicker.isSubscribed(heading, chanHandle)) {
+      document.querySelectorAll('.ytf-block-channel-header, .ytf-block-channel-name-icon')
+        .forEach(el => el.remove());
       return;
     }
 
@@ -1765,6 +1918,10 @@
   const replacedTitles = new Map();  // element → what it showed before
   let titleRequests = 0;
   let replacedTabTitle = null;
+  // A page holds hundreds of titles and passes run often: a title element is
+  // looked at again only when its text changes or its answer arrives.
+  let seenTitles = new WeakMap();   // element → { text, id, done }
+  let titlePass = 0;
 
   const sameText = (a, b) => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim();
 
@@ -1783,7 +1940,10 @@
         .finally(() => {
           titleRequests--;
           fetchTitles();
-          if (originalTitles.has(id)) updateTitles();
+          // One pass for all the answers of a moment, not one per answer.
+          if (originalTitles.has(id) && !titlePass) {
+            titlePass = setTimeout(() => { titlePass = 0; updateTitles(); }, 250);
+          }
         });
     }
   }
@@ -1859,8 +2019,22 @@
       saved.attributes.forEach(([node, name, value]) => node.setAttribute(name, value));
     }
     replacedTitles.clear();
+    seenTitles = new WeakMap();
     if (replacedTabTitle && document.title === replacedTabTitle.ours) document.title = replacedTabTitle.theirs;
     replacedTabTitle = null;
+  }
+
+  function showOriginalOnCard(el) {
+    const seen = seenTitles.get(el);
+    const same = seen?.text === el.textContent;
+    if (same && (seen.done || (!originalTitles.has(seen.id) && titleAsked.has(seen.id)))) return;
+    // Hidden whatever it is called: no need to ask for its title.
+    if (el.closest('[data-ytf-title-moot]')) return;
+    const id = titleVideoId(el);
+    if (!id) return;
+    const done = originalTitles.has(id);
+    showOriginal(el, id);
+    seenTitles.set(el, { text: el.textContent, id, done });
   }
 
   function updateTitles() {
@@ -1869,7 +2043,7 @@
       return;
     }
     for (const el of replacedTitles.keys()) if (!el.isConnected) replacedTitles.delete(el);
-    document.querySelectorAll(CARD_TITLES).forEach(el => showOriginal(el, titleVideoId(el)));
+    document.querySelectorAll(CARD_TITLES).forEach(showOriginalOnCard);
     const id = location.pathname === '/watch' ? new URLSearchParams(location.search).get('v') : null;
     if (id) {
       document.querySelectorAll(WATCH_TITLES).forEach(el => showOriginal(el, id));
@@ -1903,21 +2077,24 @@
   // everything else (theater mode, navigation, play and pause).
   window.addEventListener('scroll', updatePip, { passive: true });
   document.addEventListener('fullscreenchange', updatePip);
-  setInterval(updatePip, 500);
+  every(500, updatePip);
 
   // Swapped layout: follow window size changes and fullscreen; the timer covers
   // theater mode and elements that YouTube renders late.
   window.addEventListener('resize', updateSwap);
   window.addEventListener('scroll', fitComments, { passive: true });
   document.addEventListener('fullscreenchange', updateSwap);
-  setInterval(updateSwap, 500);
+  every(500, updateSwap);
 
   // Original titles: YouTube adds and rewrites titles all the time.
-  setInterval(updateTitles, 700);
+  every(700, updateTitles);
 
   // On YouTube navigation (SPA: Single Page App Navigation):
   window.addEventListener('yt-navigate-finish', () => {
     updateContextualUI();
+    YTFPicker.render();
+    document.documentElement.style.minHeight = '';
+    refilter(); // watched and picker rules depend on the page
     if (settings.sidepanelSettings.autoExpandSubs) autoExpandSubscriptions();
     scheduleSubCount();
     setTimeout(filterAll, 1000); // Wait 1s for page rendering
@@ -1932,15 +2109,15 @@
 
   // Backup: Filter everything again every 3 seconds.
   // This catches elements that the observer or navigate-finish event missed.
-  setInterval(() => {
+  every(3000, () => {
     filterAll();
     processChannelPage();
     replaceLogoIcon();
     scheduleSubCount();
-  }, 3000);
+  });
 
   // Restart the feed if YouTube stops loading more videos:
-  setInterval(nudgeStuckFeed, 1000);
+  every(1000, nudgeStuckFeed);
 
   // ════════════════════════════════════════════════════════════
   // INTERNAL HIDE QUEUE: Process one hide action at a time
