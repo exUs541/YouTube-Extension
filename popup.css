@@ -153,6 +153,21 @@ html, body {
 .scroll-list { flex: 1; overflow-y: auto; margin-top: 4px; padding-right: 2px; }
 
 /* ── Setting rows ─────────────────────────────────────── */
+.row-label { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.new-tag {
+    padding: 0 5px;
+    border-radius: 4px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 10px;
+    font-weight: 650;
+    line-height: 16px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+.new-tag[hidden], .sub-row[hidden] { display: none; }
+.sub-row { padding-left: 12px; color: var(--muted); }
+.sub-row select { padding: 2px 4px; }
 .detox-row {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding: 5px 0;

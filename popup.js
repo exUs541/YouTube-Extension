@@ -16,8 +16,13 @@
 //
 const STORAGE_KEYS = [
     'detoxSettings', 'sidepanelSettings', 'channelRules',
-    'blockedChannels', 'appearance', 'extensionEnabled'
+    'blockedChannels', 'appearance', 'extensionEnabled', 'subsView'
 ];
+
+// The list of watched videos is too large for storage.sync: watched.js keeps it in
+// storage.local and copies the newest ids into these sync items.
+const WATCHED_SYNC_KEYS = ['ytfW0', 'ytfW1', 'ytfW2', 'ytfW3', 'ytfW4', 'ytfW5'];
+const DEFAULT_WATCHED_THRESHOLD = 80;
 
 /**
  * Saves data to sync AND local simultaneously.
@@ -195,18 +200,68 @@ document.addEventListener('DOMContentLoaded', () => {
                     'detox-comments': 'hideComments', 'detox-shorts': 'hideShorts', 'detox-endscreen': 'hideEndscreen',
                     'detox-notifications': 'hideNotifications', 'detox-trending': 'hideTrending',
                     'detox-sync-native-hide': 'syncNativeHide', 'detox-pip-scroll': 'pipOnScroll',
-                    'detox-swap-comments': 'swapComments', 'detox-original-titles': 'originalTitles'
+                    'detox-swap-comments': 'swapComments', 'detox-original-titles': 'originalTitles',
+                    'detox-hide-watched': 'hideWatched', 'detox-subs-picker': 'subsPicker',
+                    'detox-watched-youtube': 'watchedHideOnYouTube'
                 };
                 val = settingsData.detoxSettings[map[id]] || false;
             }
 
-            if (id === 'detox-redirect-subs' || id === 'side-auto-expand-subs' || id === 'side-show-sub-count' || id === 'detox-sync-native-hide' || id === 'detox-pip-scroll' || id === 'detox-swap-comments' || id === 'detox-original-titles') {
+            if (id === 'detox-redirect-subs' || id === 'side-auto-expand-subs' || id === 'side-show-sub-count' || id === 'detox-sync-native-hide' || id === 'detox-pip-scroll' || id === 'detox-swap-comments' || id === 'detox-original-titles' || id === 'detox-subs-picker' || id === 'detox-watched-youtube') {
                 setIcon(el, val ? 'active' : 'inactive');
             } else {
                 setIcon(el, val ? 'hidden' : 'visible');
             }
         });
+
+        // The threshold only matters while watched videos are hidden.
+        const threshold = document.getElementById('watched-threshold');
+        threshold.value = String(settingsData.detoxSettings.watchedThreshold || DEFAULT_WATCHED_THRESHOLD);
+        document.getElementById('watched-threshold-row').hidden = !settingsData.detoxSettings.hideWatched;
+        document.getElementById('watched-youtube-row').hidden = !settingsData.detoxSettings.hideWatched;
     }
+
+    // "New" tags disappear once their setting has been touched.
+    function updateNewTags() {
+        chrome.storage.local.get(['touchedNew'], data => {
+            const touched = data.touchedNew || [];
+            document.querySelectorAll('.new-tag').forEach(tag => {
+                tag.hidden = touched.includes(tag.dataset.new);
+            });
+        });
+    }
+
+    function touchNew(id) {
+        if (!document.querySelector(`.new-tag[data-new="${id}"]`)) return;
+        chrome.storage.local.get(['touchedNew'], data => {
+            const touched = new Set(data.touchedNew || []);
+            touched.add(id);
+            chrome.storage.local.set({ touchedNew: [...touched] }, updateNewTags);
+        });
+    }
+
+    function updateWatchedCount() {
+        chrome.storage.local.get(['watchedVideos'], data => {
+            document.getElementById('watched-count').textContent =
+                (data.watchedVideos || []).length.toLocaleString();
+        });
+    }
+
+    document.getElementById('watched-threshold').onchange = (e) => {
+        settingsData.detoxSettings.watchedThreshold = Number(e.target.value);
+        saveGlobalState();
+    };
+
+    document.getElementById('forget-watched-btn').onclick = () => {
+        if (!confirm(getMsg('forgetWatchedConfirm'))) return;
+        // The time stamp tells other devices to empty their lists as well.
+        const now = Date.now();
+        chrome.storage.sync.remove(WATCHED_SYNC_KEYS, () => {
+            chrome.storage.sync.set({ watchedClearedAt: now }, () => {
+                chrome.storage.local.set({ watchedVideos: [], watchedClearSeen: now }, updateWatchedCount);
+            });
+        });
+    };
 
     function updatePowerToggleUI() {
         const toggle = document.getElementById('extension-toggle');
@@ -256,13 +311,16 @@ document.addEventListener('DOMContentLoaded', () => {
                     'detox-comments': 'hideComments', 'detox-shorts': 'hideShorts', 'detox-endscreen': 'hideEndscreen',
                     'detox-notifications': 'hideNotifications', 'detox-trending': 'hideTrending',
                     'detox-sync-native-hide': 'syncNativeHide', 'detox-pip-scroll': 'pipOnScroll',
-                    'detox-swap-comments': 'swapComments', 'detox-original-titles': 'originalTitles'
+                    'detox-swap-comments': 'swapComments', 'detox-original-titles': 'originalTitles',
+                    'detox-hide-watched': 'hideWatched', 'detox-subs-picker': 'subsPicker',
+                    'detox-watched-youtube': 'watchedHideOnYouTube'
                 };
                 const key = map[id];
                 settingsData.detoxSettings[key] = !settingsData.detoxSettings[key];
             }
             saveGlobalState();
             updateEyeVisuals();
+            touchNew(id);
         };
     });
 
@@ -326,6 +384,8 @@ document.addEventListener('DOMContentLoaded', () => {
             updatePowerToggleUI();
             updateEyeVisuals();
             applyTranslations();
+            updateNewTags();
+            updateWatchedCount();
 
             processAndRenderChannels(settingsData.channelRules || []);
             processAndRenderBlockedChannels();
@@ -631,15 +691,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (exportBtn) {
         exportBtn.addEventListener('click', () => {
             storageLoad(STORAGE_KEYS, (data) => {
-                // JSON-Datei mit allen Einstellungen erstellen:
-                const json = JSON.stringify(data, null, 2);
-                const blob = new Blob([json], { type: 'application/json' });
-                const url  = URL.createObjectURL(blob);
-                const a    = document.createElement('a');
-                a.href     = url;
-                a.download = `ytfilter-backup-${new Date().toISOString().slice(0,10)}.json`;
-                a.click();
-                URL.revokeObjectURL(url);
+                chrome.storage.local.get(['watchedVideos'], ({ watchedVideos }) => {
+                    // JSON-Datei mit allen Einstellungen erstellen:
+                    const json = JSON.stringify({ ...data, watchedVideos }, null, 2);
+                    const blob = new Blob([json], { type: 'application/json' });
+                    const url  = URL.createObjectURL(blob);
+                    const a    = document.createElement('a');
+                    a.href     = url;
+                    a.download = `ytfilter-backup-${new Date().toISOString().slice(0,10)}.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                });
             });
         });
     }
@@ -657,14 +719,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 const reader = new FileReader();
                 reader.onload = (ev) => {
                     try {
-                        const data = JSON.parse(ev.target.result);
+                        const { watchedVideos, ...data } = JSON.parse(ev.target.result);
                         // Validation: At least one known key must be present
                         const valid = STORAGE_KEYS.some(k => data[k] !== undefined);
                         if (!valid) { alert('Invalid backup file.'); return; }
                         storageSave(data, () => {
-                            loadAll();
-                            notifyRefresh();
-                            alert('✅ Settings imported successfully!');
+                            // Imported watched videos are added to the ones remembered here.
+                            chrome.storage.local.get(['watchedVideos'], (local) => {
+                                // Only video ids: anything else would garble the packed sync copy.
+                                const imported = (Array.isArray(watchedVideos) ? watchedVideos : [])
+                                    .filter(id => /^[\w-]{11}$/.test(id));
+                                const merged = [...new Set([...(local.watchedVideos || []), ...imported])];
+                                chrome.storage.local.set({ watchedVideos: merged }, () => {
+                                    loadAll();
+                                    notifyRefresh();
+                                    alert('✅ Settings imported successfully!');
+                                });
+                            });
                         });
                     } catch (err) {
                         alert('Error reading file: ' + err.message);

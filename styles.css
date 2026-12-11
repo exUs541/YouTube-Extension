@@ -49,10 +49,286 @@
     margin-left: 6px;
     font-weight: 400;
     white-space: nowrap;
-    color: var(--yt-spec-text-secondary, #aaaaaa);
+    color: var(--ytf-muted);
 }
 
 /* Cleanup: remove old floating overlay button styles */
 .yt-filter-block-container, .yt-filter-btn {
     display: none !important;
 }
+
+/* ── Hide watched videos ─────────────────────────────── */
+.ytf-has-watched-btn { position: relative; }
+
+/* Looks like YouTube's buttons on a thumbnail ("Watch later"). */
+.ytf-watched-btn {
+    position: absolute; /* watched.js puts it on the thumbnail */
+    top: 4px;
+    right: 4px;
+    z-index: 2000; /* above the hover preview, below the top bar */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.3);
+    backdrop-filter: blur(8px);
+    color: #fff;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none; /* an invisible button must not catch clicks */
+    transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+.ytf-watched-btn svg,
+.ytf-preview-btn svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+.ytf-pointed > .ytf-watched-btn,
+.ytf-watched-btn:focus-visible { opacity: 1; pointer-events: auto; }
+/* The search results form their own layer, from which the button could not
+   get above the preview video. */
+ytd-search:has(.ytf-pointed) { z-index: auto !important; }
+.ytf-watched-btn:hover { background: rgba(40, 40, 40, 0.6); }
+.ytf-watched-btn.ytf-covered { opacity: 0 !important; pointer-events: none !important; }
+
+/* In the video preview the box is YouTube's (circle, size, spacing); the icon
+   shrinks with it as YouTube's do. */
+.ytf-preview-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+    pointer-events: auto;
+}
+.ytf-preview-btn svg { width: 60%; height: 60%; }
+.ytf-preview-btn:hover { background: rgba(255, 255, 255, 0.1); }
+
+.ytf-toast {
+    position: fixed;
+    left: 24px;
+    bottom: 24px;
+    z-index: 2300;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 12px 10px 16px;
+    border-radius: 8px;
+    background: #212121;
+    color: #fff;
+    font: 14px/20px Roboto, Arial, sans-serif;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+.ytf-toast button {
+    border: 0;
+    border-radius: 6px;
+    padding: 4px 10px;
+    background: transparent;
+    color: #3ea6ff;
+    font: 500 14px/20px Roboto, Arial, sans-serif;
+    cursor: pointer;
+}
+.ytf-toast button:hover { background: rgba(62, 166, 255, 0.15); }
+
+/* A shelf whose videos are all hidden is left out. */
+body.ytf-hide-watched ytd-rich-section-renderer:has(ytd-rich-item-renderer[hidden]):not(:has(ytd-rich-item-renderer:not([hidden]))),
+body.ytf-subs-filtering ytd-rich-section-renderer:has(ytd-rich-item-renderer[hidden]):not(:has(ytd-rich-item-renderer:not([hidden]))),
+/* Shorts shelves do not name their channels. */
+body.ytf-subs-filtering ytd-browse[page-subtype="subscriptions"] ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]) {
+    display: none !important;
+}
+
+/* Colours of the controls on the page: YouTube's current theme variables, with
+   own values in case YouTube renames them again. html[dark] is the dark theme. */
+html {
+    --ytf-text: var(--yt-sys-color-baseline--text-primary, #0f0f0f);
+    --ytf-text-inverse: var(--yt-sys-color-baseline--text-primary-inverse, #fff);
+    --ytf-muted: var(--yt-sys-color-baseline--text-secondary, #606060);
+    --ytf-soft: var(--yt-sys-color-baseline--additive-background, rgba(0, 0, 0, 0.05));
+    --ytf-soft-hover: var(--yt-sys-color-baseline--outline, rgba(0, 0, 0, 0.1));
+    --ytf-border: var(--yt-sys-color-baseline--outline, rgba(0, 0, 0, 0.2));
+    --ytf-menu: var(--yt-sys-color-baseline--menu-background, #fff);
+    --ytf-accent: var(--yt-sys-color-baseline--call-to-action, #065fd4);
+}
+html[dark] {
+    --ytf-text: var(--yt-sys-color-baseline--text-primary, #f1f1f1);
+    --ytf-text-inverse: var(--yt-sys-color-baseline--text-primary-inverse, #0f0f0f);
+    --ytf-muted: var(--yt-sys-color-baseline--text-secondary, #aaa);
+    --ytf-soft: var(--yt-sys-color-baseline--additive-background, rgba(255, 255, 255, 0.1));
+    --ytf-soft-hover: var(--yt-sys-color-baseline--outline, rgba(255, 255, 255, 0.2));
+    --ytf-border: var(--yt-sys-color-baseline--outline, rgba(255, 255, 255, 0.25));
+    --ytf-menu: var(--yt-sys-color-baseline--menu-background, #282828);
+    --ytf-accent: var(--yt-sys-color-baseline--call-to-action, #3ea6ff);
+}
+html[dark] .ytf-guide-tools { color-scheme: dark; }
+
+/* ── Channel picker in Subscriptions ─────────────────── */
+.ytf-picker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    align-self: stretch;
+    padding: 16px 16px 0;
+    color: var(--ytf-text);
+    font: 14px/20px Roboto, Arial, sans-serif;
+}
+.ytf-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ytf-chip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: var(--ytf-soft);
+    color: inherit;
+    font: 500 14px/20px Roboto, Arial, sans-serif;
+    cursor: pointer;
+}
+.ytf-chip:hover { background: var(--ytf-soft-hover); }
+.ytf-chip[aria-pressed="true"] {
+    background: var(--ytf-text);
+    color: var(--ytf-text-inverse);
+}
+/* The chosen channels, beside the switch; dimmed while all channels show. */
+.ytf-chosen {
+    display: flex;
+    flex: 1 1 240px;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.ytf-chosen li { display: flex; align-items: center; gap: 8px; height: 32px; }
+.ytf-chosen-idle { opacity: 0.5; }
+.ytf-chosen-excluded .ytf-chosen-name { text-decoration: line-through; }
+.ytf-chosen-remove {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-left: -4px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ytf-muted);
+    cursor: pointer;
+}
+.ytf-chosen-remove:hover { background: var(--ytf-soft-hover); color: var(--ytf-text); }
+.ytf-chosen-name {
+    max-width: 200px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.ytf-avatar {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--ytf-soft);
+    object-fit: cover;
+    font: 500 12px/24px Roboto, Arial, sans-serif;
+    text-align: center;
+}
+
+/* ── Channel picker in the sidebar ───────────────────── */
+.ytf-guide-tools { display: flex; align-items: center; gap: 4px; padding: 4px 0 8px; }
+.ytf-guide-field { position: relative; display: flex; flex: 1; min-width: 0; }
+.ytf-guide-field > svg {
+    position: absolute;
+    top: 50%;
+    left: 9px;
+    transform: translateY(-50%);
+    color: var(--ytf-muted);
+}
+.ytf-guide-search {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    padding: 0 8px 0 32px;
+    border: 1px solid var(--ytf-border);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ytf-text);
+    font: 14px/20px Roboto, Arial, sans-serif;
+}
+.ytf-guide-search:focus { outline: none; border-color: var(--ytf-accent); }
+
+.ytf-guide-clear,
+.ytf-pick {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ytf-muted);
+    cursor: pointer;
+}
+.ytf-guide-clear[hidden] { display: none; }
+.ytf-guide-clear:hover,
+.ytf-pick:hover { background: var(--ytf-soft-hover); }
+.ytf-chip svg,
+.ytf-chosen-remove svg,
+.ytf-guide-field > svg,
+.ytf-guide-clear svg,
+.ytf-pick svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+/* One checkbox per channel, left of YouTube's blue "new videos" dot. */
+.ytf-pickable { position: relative; }
+.ytf-pickable yt-formatted-string.title { padding-right: 32px; }
+.ytf-pickable > .ytf-pick {
+    position: absolute;
+    top: 50%;
+    right: 24px;
+    transform: translateY(-50%);
+}
+.ytf-chosen-remove svg { width: 14px; height: 14px; }
+.ytf-pick svg path + path { opacity: 0; }
+.ytf-pick:hover svg path + path { opacity: 0.5; }
+.ytf-pick[aria-pressed="true"] { color: var(--ytf-accent); }
+.ytf-pick[aria-pressed="true"] svg path + path { opacity: 1; }
+
+/* Sidebar search: also look behind "Show more". */
+.ytf-nomatch { display: none !important; }
+.ytf-guide-searching ytd-guide-collapsible-entry-renderer #expanded { display: block !important; }
+.ytf-guide-searching ytd-guide-collapsible-entry-renderer #expander-item,
+.ytf-guide-searching ytd-guide-collapsible-entry-renderer #collapser-item { display: none !important; }

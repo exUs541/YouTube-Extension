@@ -15,7 +15,9 @@
 
 ## Features
 
-- **Block channels**: click the block icon next to a channel name, or add an `@handle`. Their videos disappear from the home feed, search results and recommendations.
+- **Block channels**: click the block icon next to a channel name (not shown for channels you subscribe to), or add an `@handle`. Their videos disappear from the home feed, search results and recommendations.
+- **Hide watched videos**: videos you have seen disappear from the home feed, subscriptions, search, channel pages and recommendations, also when you watched them on another device (needs YouTube's watch history). Your history and playlists stay complete.
+- **Choose channels in Subscriptions**: tick channels in YouTube's sidebar, with a search field for your list, and your subscriptions show only their videos, or everything except them.
 - **Hide Shorts**: remove the Shorts shelf and the links to them from the feed and the sidebar.
 - **Filter by keyword**: hide, or only show, videos whose title contains, starts with, ends with or exactly matches your words.
 - **Filter by length**: set a minimum or maximum duration per channel.

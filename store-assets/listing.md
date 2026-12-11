@@ -39,6 +39,8 @@ FEWER DISTRACTIONS
 • Hide Shorts on the feed and in the sidebar.
 • Hide the home feed, related videos, comments, end screens, the notification bell and Trending.
 • Open your subscriptions instead of the home page.
+• Never see a watched video again: it is hidden on the home feed, in search, on channel pages and in the recommendations, also if you watched it on your phone (with watch history on).
+• In your subscriptions, show only the channels you choose, or all but those: tick them right in the sidebar, with a search field for your channel list.
 • See titles as the creator wrote them instead of an automatic translation.
 
 FILTER BY KEYWORD AND LENGTH
