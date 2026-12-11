@@ -90,6 +90,7 @@ function page(url) {
    .ytInlinePlayerControlsTopRightControls { position: absolute; top: 8px; right: 8px; }
    .ytInlinePlayerControlsTopRightControlsCircleButton { width: 40px; height: 40px; margin-bottom: 8px; border-radius: 50%; background: rgba(0, 0, 0, 0.6); }
   </style></head><body><ytd-app style="display:contents">
+  <a id="logo"><div id="logo-icon"><svg width="40" height="20" viewBox="0 0 28 20"><g><g><path d="M0 0h28v20H0z"/><path d="M11 6l7 4-7 4z" fill="#fff"/></g></g></svg></div></a>
   <ytd-guide-renderer><ytd-guide-section-renderer>
     <ytd-guide-entry-renderer id="header-entry"><a href="/feed/subscriptions"><yt-formatted-string class="title">Subscriptions</yt-formatted-string></a></ytd-guide-entry-renderer>
     ${['Alpha', 'Beta', 'Gamma'].map(guideEntry).join('')}
@@ -252,13 +253,16 @@ try {
     await tab.evaluate(`document.querySelectorAll('.ytf-picker, .ytf-watched-btn').length`), 0);
 
   // The popup shows the new settings as off, tagged "New".
-  check('popup: new tags', await popup.evaluate(`[...document.querySelectorAll('.new-tag')].filter(t => !t.hidden).length`), 3);
+  const NEW_TAGS = `[...document.querySelectorAll('.new-tag')].filter(t => !t.hidden).map(t => t.dataset.new.replace('detox-', ''))`;
+  check('popup: new tags', await popup.evaluate(NEW_TAGS),
+    ['hide-watched', 'watched-button', 'watched-youtube', 'subs-picker', 'swap-comments', 'original-titles']);
   check('popup: threshold hidden while off', await popup.evaluate(`document.getElementById('watched-threshold-row').hidden`), true);
   await popup.click('[data-id="detox-hide-watched"]');
   check('popup: threshold shown, default 80 %', await popup.evaluate(
     `[document.getElementById('watched-threshold-row').hidden, document.getElementById('watched-threshold').value]`), [false, '80']);
   await popup.click('[data-id="detox-subs-picker"]');
-  check('popup: new tags gone after use', await popup.evaluate(`[...document.querySelectorAll('.new-tag')].filter(t => !t.hidden).length`), 1);
+  check('popup: new tags gone after use', await popup.evaluate(NEW_TAGS),
+    ['watched-button', 'watched-youtube', 'swap-comments', 'original-titles']);
   await popup.shot('popup');
 
   // Watched videos.
@@ -400,6 +404,25 @@ try {
   await sleep(2500);
   check('"Block Channel" on any other channel', await tab.evaluate(PAGE_BUTTONS), 2);
 
+  const LOGO = `[document.querySelectorAll('.ytf-filter-logo-path').length,
+    getComputedStyle(document.querySelector('#logo-icon path:nth-child(2)')).display === 'none']`;
+  check('logo icon: on by default', await tab.evaluate(LOGO), [1, true]);
+  await popup.goto(popupUrl);
+  await popup.click('[data-id="detox-block-buttons"]');
+  await popup.click('[data-id="detox-logo-icon"]');
+  await tab.goto('https://www.youtube.com/');
+  await sleep(3500);
+  check('block buttons off: none on the cards', await tab.evaluate(BLOCKABLE), []);
+  check('logo icon off: YouTube\'s own logo', await tab.evaluate(LOGO), [0, false]);
+  await tab.goto('https://www.youtube.com/@delta/videos');
+  await sleep(3500);
+  check('block buttons off: none on a channel page', await tab.evaluate(PAGE_BUTTONS), 0);
+  await popup.goto(popupUrl);
+  await popup.click('[data-id="detox-block-buttons"]');
+  await popup.click('[data-id="detox-logo-icon"]');
+  await sleep(3500);
+  check('both on again, without reload', [await tab.evaluate(PAGE_BUTTONS), (await tab.evaluate(LOGO))[0]], [2, 1]);
+
   // Channel picker.
   await tab.goto(subs);
   const PICKS = `[...document.querySelectorAll('.ytf-pick')].map(b => b.getAttribute('aria-pressed'))`;
@@ -523,25 +546,52 @@ try {
   await sleep(6000);
   check('marked after playing past 80 %', (await watched()).includes(vid('P1')), true);
 
-  // "Also hide on YouTube": runs the card's own "Hide" in Subscriptions.
+  // The check button also runs the card's own "Hide" in Subscriptions.
   const SENT = `[...window.sentToYouTube].sort()`;
+  const TOAST = `document.querySelector('.ytf-toast span')?.textContent`;
   await store('sync', { subsView: { active: false, channels: [] } });
   await tab.goto(subs);
   await sleep(7000);
-  check('off by default: nothing is sent to YouTube', await tab.evaluate(SENT), []);
-  await popup.goto(popupUrl);
-  await popup.click('[data-id="detox-watched-youtube"]');
-  check('popup: last new tag gone', await popup.evaluate(`[...document.querySelectorAll('.new-tag')].filter(t => !t.hidden).length`), 0);
-  await tab.goto(subs);
-  await tab.click('#A1 .ytf-watched-btn');
-  await tab.click('.ytf-toast button');
+  check('watched by progress or list: nothing is sent to YouTube', await tab.evaluate(SENT), []);
   await tab.click('#A3 .ytf-watched-btn');
   await sleep(8500);
-  check('watched videos are hidden on YouTube too, an undone one is not',
-    await tab.evaluate(SENT), ['hide-A2', 'hide-A3', 'hide-B2', 'hide-G2']);
+  check('switch off: the check button only hides here', await tab.evaluate(SENT), []);
+  await popup.goto(popupUrl);
+  await popup.click('[data-id="detox-watched-button"]');
+  await tab.goto(subs);
+  await sleep(9000);
+  check('switched on: the video marked before is hidden on YouTube', await tab.evaluate(SENT), ['hide-A3']);
+  await tab.click('#A1 .ytf-watched-btn');
+  await tab.click('.ytf-toast button');
+  await sleep(8500);
+  check('an undone one is not', await tab.evaluate(SENT), ['hide-A3']);
+
   await tab.goto('https://www.youtube.com/');
+  await tab.click('#D1 .ytf-watched-btn');
+  check('elsewhere: says where it gets hidden', await tab.evaluate(TOAST),
+    'Marked as watched. Open Subscriptions to hide it on YouTube');
   await sleep(7000);
   check('not on other pages ("Not interested" there)', await tab.evaluate(SENT), []);
+  await tab.goto(subs);
+  await sleep(7000);
+  check('hidden on YouTube once Subscriptions opens', await tab.evaluate(SENT), ['hide-D1']);
+  await tab.goto(subs);
+  await sleep(7000);
+  check('and only once', await tab.evaluate(SENT), []);
+
+  await tab.evaluate(`document.querySelector('#G1').data = null`);
+  await tab.click('#G1 .ytf-watched-btn');
+  await sleep(8000);
+  check('a card without "Hide": says so', await tab.evaluate(TOAST), 'YouTube could not hide this video');
+
+  // "Also hide played videos on YouTube" covers the other watched videos.
+  await popup.goto(popupUrl);
+  await popup.click('[data-id="detox-watched-youtube"]');
+  check('popup: only the untouched features stay new', await popup.evaluate(NEW_TAGS), ['swap-comments', 'original-titles']);
+  await tab.goto(subs);
+  await sleep(14000); // six in a row, in a background tab with slowed timers
+  check('every watched video is hidden on YouTube', await tab.evaluate(SENT),
+    ['hide-A2', 'hide-A3', 'hide-B2', 'hide-D1', 'hide-G1', 'hide-G2']);
   await store('sync', { subsView: { active: true, channels: [{ name: 'Beta', handle: '@beta' }] } });
 
   // Master switch off: everything back, nothing added.
@@ -607,10 +657,32 @@ try {
   const shown = await tab.evaluate(VISIBLE);
   check('a hidden card that lost its video stays hidden', [shown.includes('D1'), shown.includes('G1')], [true, false]);
 
+  // Sync refuses items over 8 KB: a long list of blocked channels must not be
+  // lost, and must not keep other settings from being saved.
+  const many = Array.from({ length: 200 }, (_, i) => ({ handle: `@filler${i}`, name: `Filler channel ${i}`, addedAt: 1 }));
+  many.push({ handle: '@alpha', name: 'Alpha', addedAt: 1 });
+  await popup.goto(popupUrl);
+  const detox = { hideWatched: true, subsPicker: true, swapComments: true, blockButtons: false };
+  await popup.evaluate(`new Promise(done => YTFStore.save(${JSON.stringify(
+    { blockedChannels: many, detoxSettings: detox, subsView: { active: false, channels: [] } })}, done))`);
+  const LONG = `new Promise(done => YTFStore.load(['blockedChannels', 'detoxSettings'], done))`;
+  check('long list: kept', (await popup.evaluate(LONG)).blockedChannels.length, 201);
+  check('long list: the other settings still sync', await popup.evaluate(
+    `chrome.storage.sync.get('detoxSettings').then(d => d.detoxSettings.swapComments)`), true);
+  await tab.goto(subs);
+  await sleep(1000);
+  check('long list: the page uses it', (await tab.evaluate(VISIBLE)).filter(id => id.startsWith('A')), []);
+
+
   // Reloading or updating the extension leaves its script in open tabs.
   await store('sync', { subsView: { active: true, channels: [{ name: 'Beta', handle: '@beta' }] } });
   await tab.goto(subs);
+  // The reload below is an update: a higher version of the same extension.
+  const manifestFile = path.join(copy, 'manifest.json');
+  fs.writeFileSync(manifestFile, fs.readFileSync(manifestFile, 'utf8').replace(/"version": "[\d.]+"/, '"version": "99.0.0"'));
   await popup.goto(popupUrl);
+  const STORED = `new Promise(done => YTFStore.load(['blockedChannels', 'detoxSettings', 'sidepanelSettings', 'subsView'], done))`;
+  const before = await popup.evaluate(STORED);
   await popup.evaluate(`setTimeout(() => chrome.runtime.reload(), 100)`);
   await sleep(2000);
   await tab.point('#B1 .thumb');
@@ -618,6 +690,26 @@ try {
   await sleep(3500);
   check('after a reload of the extension: its controls leave the open page', await tab.evaluate(
     `document.querySelectorAll('.ytf-picker, .ytf-watched-btn, .ytf-pick, .ytf-guide-tools').length`), 0);
+
+  // After the update the settings are all still there.
+  const updated = await openTab();
+  const running = async () => {
+    await updated.goto(popupUrl);
+    return updated.evaluate(`!!globalThis.chrome?.runtime?.getManifest`);
+  };
+  let back = await running();
+  for (let tries = 0; tries < 3 && !back; tries++) { await sleep(1500); back = await running(); }
+  if (!back) {
+    // Brave leaves a reloaded test extension switched off.
+    console.log('SKIP  update: this browser does not bring a reloaded test extension back');
+  } else {
+    check('update: the new version runs', await updated.evaluate(`chrome.runtime.getManifest().version`), '99.0.0');
+    check('update: every setting is kept', await updated.evaluate(STORED), before);
+    check('update: what was switched on is not "New"', await updated.evaluate(NEW_TAGS), []);
+    await updated.evaluate(`new Promise(done => YTFStore.save({ blockedChannels: [] }, done))`);
+    check('list short again: back in sync', await updated.evaluate(
+      `chrome.storage.local.get('syncFailed').then(d => d.syncFailed)`), []);
+  }
 
   check('no script errors', errors, []);
 } catch (error) {

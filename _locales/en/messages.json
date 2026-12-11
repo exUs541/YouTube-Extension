@@ -261,6 +261,12 @@
     "forgetWatchedConfirm":  { "message": "Forget all watched videos? Videos with YouTube's red progress bar are remembered again." },
     "markWatched":  { "message": "Mark as watched (never show again)" },
     "markedWatched":  { "message": "Marked as watched" },
+    "markWatchedHide": { "message": "Mark as watched and hide on YouTube" },
+    "watchedButtonOnYouTube": { "message": "Check button also hides on YouTube" },
+    "blockButtons": { "message": "Block Channel Buttons" },
+    "logoIcon": { "message": "Filter Icon in YouTube Logo" },
+    "markedWatchedLater": { "message": "Marked as watched. Open Subscriptions to hide it on YouTube" },
+    "hideFailed": { "message": "YouTube could not hide this video" },
     "undo":  { "message": "Undo" },
     "pickerLabel":  { "message": "Channels shown" },
     "pickerAll":  { "message": "All channels" },
@@ -271,5 +277,5 @@
     "pickerClear":  { "message": "Clear selection" },
     "pickAdd":  { "message": "Add to your selection" },
     "pickRemove":  { "message": "Remove from your selection" },
-    "watchedOnYouTube":  { "message": "Also hide on YouTube" }
+    "watchedOnYouTube":  { "message": "Also hide played videos on YouTube" }
 }

@@ -8,6 +8,9 @@
 //   - it was marked with the check button on a card, or
 //   - the user used YouTube's own "Hide" / "Not interested" on it.
 //
+// With "Check button also hides on YouTube" the button also runs YouTube's own
+// "Hide", so that the video leaves Subscriptions on every device.
+//
 // The full list is kept in storage.local; the newest ids also go to storage.sync.
 (function () {
   const Lib = globalThis.YTFLib;
@@ -30,6 +33,7 @@
   const UNDO_TEXT = /^(undo|rückgängig)$/i;
   const TOAST_MS = 6000;         // how long "Undo" is offered
   const UNDO_MS = TOAST_MS + 500;
+  const PENDING_MAX = 500;
 
   let enabled = false;
   let threshold = 80;
@@ -45,7 +49,12 @@
   let lastMenu = null;           // card whose menu was opened last
   let lastDismissed = null;
   let playing = { id: '', seconds: 0, position: null };
-  let alsoOnYouTube = false;     // "Also hide on YouTube"
+  let buttonHides = false;       // "Check button also hides on YouTube"
+  let alsoOnYouTube = false;     // "Also hide played videos on YouTube"
+  // Marked with the check button and not hidden on YouTube (yet): YouTube only
+  // offers "Hide" on a video's card in Subscriptions.
+  let pending = new Set();
+  const failed = new Set();      // ids YouTube offered no "Hide" for
   const waiting = new Set();     // ids about to be hidden there
   const sentToYouTube = new Set();
 
@@ -53,13 +62,14 @@
 
   // ── Storage ──────────────────────────────────────────────
   function load() {
-    chrome.storage.local.get(['watchedVideos', 'watchedClearSeen'], local => {
+    chrome.storage.local.get(['watchedVideos', 'watchedClearSeen', 'watchedPending'], local => {
       chrome.storage.sync.get([...CHUNK_KEYS, 'watchedClearedAt'], sync => {
         const clearedAt = sync.watchedClearedAt || 0;
         const clearedElsewhere = clearedAt > (local.watchedClearSeen || 0);
         const own = clearedElsewhere ? [] : local.watchedVideos || [];
         const synced = Lib.fromChunks(CHUNK_KEYS.map(key => sync[key]));
         ids = new Set(Lib.mergeIds(own, Lib.mergeIds(synced, [...ids])));
+        pending = new Set(clearedElsewhere ? [] : [...(local.watchedPending || []), ...pending]);
         // Keep the local list complete, e.g. with ids from another device.
         if (clearedElsewhere || ids.size > own.length) {
           chrome.storage.local.set({ watchedVideos: [...ids], watchedClearSeen: clearedAt });
@@ -87,6 +97,10 @@
     }, 1000);
   }
 
+  function savePending() {
+    chrome.storage.local.set({ watchedPending: [...pending].slice(-PENDING_MAX) });
+  }
+
   function mark(id) {
     if (!id || ids.has(id)) return;
     removed.delete(id);
@@ -98,6 +112,7 @@
     removed.add(id);
     ids.delete(id);
     save();
+    if (pending.delete(id)) savePending();
   }
 
   // Keeps this tab in step with other tabs, other devices, imports and "Forget".
@@ -106,12 +121,18 @@
       clearTimeout(saveTimer);
       removed.clear();
       ids = new Set();
+      pending = new Set();
       // "Forget" may come from another device: the local list has to go too, or
       // the next save would bring it back everywhere.
       const clearedAt = changes.watchedClearedAt.newValue;
-      if (clearedAt) chrome.storage.local.set({ watchedVideos: [], watchedClearSeen: clearedAt });
+      if (clearedAt) {
+        chrome.storage.local.set({ watchedVideos: [], watchedPending: [], watchedClearSeen: clearedAt });
+      }
       page.show();
       return;
+    }
+    if (area === 'local' && changes.watchedPending) {
+      pending = new Set(changes.watchedPending.newValue || []);
     }
     let added = [];
     let gone = [];
@@ -150,20 +171,29 @@
   // YouTube's own "Hide" takes the video out of Subscriptions on every device.
   // page.js runs it, and only on that page: elsewhere the same menu entry reads
   // "Not interested" and changes the recommendations. It waits as long as "Undo"
-  // is offered.
+  // is offered. A video marked elsewhere is hidden once it shows up there.
+  const wantsHide = id => (pending.has(id) ? buttonHides : alsoOnYouTube);
+
   function hideOnYouTube(card, id) {
-    if (!alsoOnYouTube || waiting.has(id) || sentToYouTube.has(id)) return;
+    if (!wantsHide(id) || waiting.has(id) || sentToYouTube.has(id)) return;
     if (location.pathname !== '/feed/subscriptions') return;
     waiting.add(id);
     setTimeout(() => {
       waiting.delete(id);
-      if (!alsoOnYouTube || !ids.has(id) || !card.isConnected || cardVideoId(card) !== id) return;
+      if (!chrome.runtime?.id || !enabled) return;
+      if (!wantsHide(id) || !ids.has(id) || !card.isConnected || cardVideoId(card) !== id) return;
       // YouTube may have moved on, and reused the card elsewhere.
       if (location.pathname !== '/feed/subscriptions' ||
           !card.closest('ytd-browse[page-subtype="subscriptions"]')) return;
       card.removeAttribute('data-ytf-hide-sent');
       card.dispatchEvent(new CustomEvent('ytf-hide-on-youtube', { bubbles: true }));
-      if (card.hasAttribute('data-ytf-hide-sent')) sentToYouTube.add(id);
+      if (card.hasAttribute('data-ytf-hide-sent')) {
+        sentToYouTube.add(id);
+        if (pending.delete(id)) savePending();
+      } else if (pending.has(id) && !failed.has(id)) {
+        failed.add(id); // say it once: it is still shown on other devices
+        showToast(text('hideFailed', 'YouTube could not hide this video'));
+      }
     }, UNDO_MS);
   }
 
@@ -194,13 +224,22 @@
     return svg;
   }
 
+  function buttonTitle() {
+    return buttonHides ? text('markWatchedHide', 'Mark as watched and hide on YouTube')
+      : text('markWatched', 'Mark as watched (never show again)');
+  }
+
+  function nameButton(button) {
+    button.title = buttonTitle();
+    button.setAttribute('aria-label', button.title);
+  }
+
   // `videoId` is read on the click: YouTube reuses cards and the preview.
   function checkButton(className, videoId) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = className;
-    button.title = text('markWatched', 'Mark as watched (never show again)');
-    button.setAttribute('aria-label', button.title);
+    nameButton(button);
     button.appendChild(checkIcon());
     button.addEventListener('click', event => {
       event.preventDefault();
@@ -208,8 +247,12 @@
       const id = videoId();
       if (!id) return;
       mark(id);
+      pending.add(id);
+      savePending();
       page.hide();
-      showUndo(id);
+      showToast(buttonHides && location.pathname !== '/feed/subscriptions'
+        ? text('markedWatchedLater', 'Marked as watched. Open Subscriptions to hide it on YouTube')
+        : text('markedWatched', 'Marked as watched'), id);
     });
     // A click must not give the button the focus: the browser would keep this
     // button, which is about to disappear, in place by scrolling.
@@ -306,7 +349,8 @@
     if (pointed?.isConnected) placeButton(pointed);
   }, 150);
 
-  function showUndo(id) {
+  // With `undoId`, the message offers "Undo" for that video.
+  function showToast(message, undoId) {
     document.querySelector('.ytf-toast')?.remove();
     clearTimeout(toastTimer);
 
@@ -314,16 +358,17 @@
     toast.className = 'ytf-toast';
     toast.setAttribute('role', 'status');
     const label = document.createElement('span');
-    label.textContent = text('markedWatched', 'Marked as watched');
+    label.textContent = message;
     const undo = document.createElement('button');
     undo.type = 'button';
     undo.textContent = text('undo', 'Undo');
     undo.addEventListener('click', () => {
       toast.remove();
-      unmark(id);
+      unmark(undoId);
       page.show();
     });
-    toast.append(label, undo);
+    toast.append(label);
+    if (undoId) toast.append(undo);
     document.body.appendChild(toast);
     toastTimer = setTimeout(() => toast.remove(), TOAST_MS);
   }
@@ -414,7 +459,9 @@
 
   function configure(options) {
     enabled = !!options.enabled;
+    buttonHides = enabled && !!options.buttonHides;
     alsoOnYouTube = enabled && !!options.alsoOnYouTube;
+    document.querySelectorAll('.ytf-watched-btn, .ytf-preview-btn').forEach(nameButton);
     threshold = Number(options.threshold) || 80;
     if (!enabled) { cleanup(); return; }
     document.body.classList.add('ytf-hide-watched');

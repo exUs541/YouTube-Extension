@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "4.5.3",
+  "version": "4.5.4",
   "description": "__MSG_extDesc__",
   "default_locale": "en",
   "permissions": ["storage"],
@@ -27,7 +27,7 @@
   "content_scripts": [
     {
       "matches": ["*://*.youtube.com/*"],
-      "js": ["lib.js", "watched.js", "subs-picker.js", "content.js"],
+      "js": ["lib.js", "store.js", "watched.js", "subs-picker.js", "content.js"],
       "css": ["styles.css"],
       "run_at": "document_idle"
     },

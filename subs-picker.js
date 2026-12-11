@@ -76,7 +76,7 @@
   function setView(next) {
     if (!alive()) return;
     view = next;
-    chrome.storage.sync.set({ subsView: view }, () => void chrome.runtime.lastError);
+    YTFStore.save({ subsView: view });
     hooks.onChange(view);
     render();
   }
