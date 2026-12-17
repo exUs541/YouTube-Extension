@@ -89,6 +89,11 @@
     "sideShowSubCount":  {
                              "message":  "Show Subscription Count"
                          },
+    "sideSortSubs": { "message": "Sort Subscriptions List" },
+    "sortSubsLabel": { "message": "Sort subscriptions" },
+    "sortSubsYouTube": { "message": "YouTube's order" },
+    "sortSubsAZ": { "message": "A to Z" },
+    "sortSubsNewest": { "message": "Newest upload first" },
     "channelsHeader":  {
                            "message":  "Channel Based Settings"
                        },
@@ -245,12 +250,8 @@
     "originalTitles": {
                         "message":  "Show Original Titles"
                     },
-    "supportPatreon": {
-                        "message":  "Support on Patreon"
-                    },
-    "website": {
-                        "message":  "Website"
-                    },
+    "supportUs": { "message": "Support us" },
+    "feedback": { "message": "Feedback" },
     "hideWatched":  { "message": "Hide Watched Videos" },
     "watchedFrom":  { "message": "Counts as watched from" },
     "subsPicker":  { "message": "Channel Picker in Subscriptions" },

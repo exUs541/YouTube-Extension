@@ -154,6 +154,7 @@ The **Sidepanel** tab lets you hide specific sections from YouTube's left naviga
 At the bottom of this tab (below the divider), there are two special toggles:
 
 - **Auto-expand Subscriptions**: Automatically clicks the "Show more" button in the Subscriptions section, so you always see ALL your subscribed channels without manually expanding.
+- **Sort Subscriptions List**: Adds three buttons above your subscribed channels: YouTube's own order, A to Z, or newest upload first. Upload dates come from each channel's public feed on youtube.com and are refreshed every 30 minutes.
 - **Show Subscription Count** (on by default): Shows how many channels you are subscribed to in brackets behind the section title, e.g. **Subscriptions (123)**. The number is counted from the channel list in the sidebar and is exact even while the list is collapsed behind "Show more". Right after the page loads you may briefly see a lower bound such as **(7+)**.
 
 Two things happen automatically while the extension is switched on:

@@ -102,7 +102,28 @@
     return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
   }
 
+  // Time of the newest video in a channel's feed (videos.xml); 0 without one.
+  function newestUpload(xml) {
+    let newest = 0;
+    for (const [entry] of String(xml).matchAll(/<entry>[\s\S]*?<\/entry>/g)) {
+      const time = Date.parse(/<published>([^<]+)<\/published>/.exec(entry)?.[1]) || 0;
+      if (time > newest) newest = time;
+    }
+    return newest;
+  }
+
+  // Channels of the sidebar in the chosen order. `uploads` maps a channel id to
+  // [time of its newest upload, ...]; channels without a date come last, by name.
+  function sortChannels(channels, mode, uploads) {
+    if (mode !== 'az' && mode !== 'newest') return [...channels];
+    const byName = (a, b) => searchKey(a.name).localeCompare(searchKey(b.name), 'en', { numeric: true });
+    if (mode === 'az') return [...channels].sort(byName);
+    const time = channel => uploads[channel.id]?.[0] || 0;
+    return [...channels].sort((a, b) => time(b) - time(a) || byName(a, b));
+  }
+
   const api = {
+    newestUpload, sortChannels,
     videoIdFromHref, videoIdFromLocation, widthPercent, isOwnCollectionPage,
     mergeIds, toChunks, fromChunks, normalize, searchKey, sameChannel, isSelectedChannel, mergeChannels,
   };

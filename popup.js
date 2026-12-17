@@ -16,7 +16,7 @@
 //
 const STORAGE_KEYS = [
     'detoxSettings', 'sidepanelSettings', 'channelRules',
-    'blockedChannels', 'appearance', 'extensionEnabled', 'subsView'
+    'blockedChannels', 'appearance', 'extensionEnabled', 'subsView', 'subsSort'
 ];
 
 // The list of watched videos is too large for storage.sync: watched.js keeps it in
@@ -32,7 +32,7 @@ const storageLoad = (keys, cb) => YTFStore.load(keys, cb);
 const DEFAULT_ON = ['blockButtons', 'logoIcon'];
 // Toggles drawn as check mark / cross instead of an eye.
 const CHECK_STYLE = [
-    'detox-redirect-subs', 'side-auto-expand-subs', 'side-show-sub-count', 'detox-sync-native-hide',
+    'detox-redirect-subs', 'side-auto-expand-subs', 'side-show-sub-count', 'side-sort-subs', 'detox-sync-native-hide',
     'detox-pip-scroll', 'detox-swap-comments', 'detox-original-titles', 'detox-subs-picker',
     'detox-watched-button', 'detox-watched-youtube', 'detox-block-buttons', 'detox-logo-icon'
 ];
@@ -162,7 +162,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     'side-hide-legal': 'hideLegal',
                     'side-hide-guide': 'hideGuide',
                     'side-auto-expand-subs': 'autoExpandSubs',
-                    'side-show-sub-count': 'showSubCount'
+                    'side-show-sub-count': 'showSubCount',
+                    'side-sort-subs': 'sortSubs'
                 };
                 // showSubCount is ON by default (only an explicit `false` turns it off)
                 val = id === 'side-show-sub-count'
@@ -275,7 +276,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     'side-hide-legal': 'hideLegal',
                     'side-hide-guide': 'hideGuide',
                     'side-auto-expand-subs': 'autoExpandSubs',
-                    'side-show-sub-count': 'showSubCount'
+                    'side-show-sub-count': 'showSubCount',
+                    'side-sort-subs': 'sortSubs'
                 };
                 const key = map[id];
                 const current = key === 'showSubCount'

@@ -1,5 +1,16 @@
 // Runs in the page's own context, where YouTube's router and card data are.
 (function () {
+  // ── "Sort Subscriptions List" ────────────────────────────
+  // subs-sort.js asks for the channel ids of the sidebar entries; YouTube keeps
+  // them in the entries' data. Read again every time: YouTube reuses entries.
+  document.addEventListener('ytf-channel-ids', () => {
+    document.querySelectorAll('ytd-guide-entry-renderer').forEach(entry => {
+      const id = entry.data?.navigationEndpoint?.browseEndpoint?.browseId || '';
+      if (!id.startsWith('UC')) entry.removeAttribute('data-ytf-channel');
+      else if (entry.getAttribute('data-ytf-channel') !== id) entry.setAttribute('data-ytf-channel', id);
+    });
+  });
+
   // ── "Also hide on YouTube" ───────────────────────────────
   // watched.js sends "ytf-hide-on-youtube" from a card. The command behind
   // "Hide" in that card's menu is read from YouTube's data and run, so no menu

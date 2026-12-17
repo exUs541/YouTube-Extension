@@ -57,6 +57,27 @@ const guideEntry = name => `
  <img src="https://www.youtube.com/avatar/${name}" width="24" height="24" alt="">`}
  <yt-formatted-string class="title">${name}</yt-formatted-string></a></ytd-guide-entry-renderer>`;
 
+// YouTube's newer sidebar: one section for everything, the groups are inside it.
+const entryTo = (name, href) => `<ytd-guide-entry-renderer><a href="${href}">${name}</a></ytd-guide-entry-renderer>`;
+const group = (name, href, items) => `
+<ytd-guide-collapsible-section-entry-renderer is-expanded data-name="${name}">
+ <div id="header"><ytd-guide-entry-renderer id="header-entry"><a ${href ? `href="${href}"` : ''}><yt-formatted-string class="title">${name}</yt-formatted-string></a></ytd-guide-entry-renderer></div>
+ <div id="section-items">${items}</div>
+</ytd-guide-collapsible-section-entry-renderer>`;
+const named = (name, html) => html.replace('<ytd-guide-entry-renderer>', `<ytd-guide-entry-renderer data-name="${name}">`);
+const oneSectionGuide = () => `
+<ytd-guide-renderer><ytd-guide-section-renderer><div id="items">
+ ${named('Home', entryTo('Home', '/'))}
+ <ytd-guide-entry-renderer data-name="Shorts"><a title="Shorts"><svg width="24" height="24"><path d="m13.467 1.19-8 4.7"/></svg>Shorts</a></ytd-guide-entry-renderer>
+ ${group('You', '/feed/you', entryTo('History', '/feed/history'))}
+ ${group('Subscriptions', '/feed/subscriptions', ['Gamma', 'Alpha', 'Beta'].map(guideEntry).join(''))}
+ ${named('Movies', entryTo('Movies', '/feed/storefront'))}
+ ${named('Music', entryTo('Music', '/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ'))}
+ ${named('Live', entryTo('Live', '/channel/UC4R8DWoMoI7CAwX8_LjQHig'))}
+ ${group('More', '', entryTo('Premium', '/premium') + entryTo('YouTube Music', 'https://music.youtube.com/'))}
+</div></ytd-guide-section-renderer>
+<ytd-guide-footer-renderer data-name="Footer">About</ytd-guide-footer-renderer></ytd-guide-renderer>`;
+
 const asked = []; // ids whose original title the extension asked for
 function page(url) {
   const { pathname, searchParams } = new URL(url);
@@ -91,10 +112,10 @@ function page(url) {
    .ytInlinePlayerControlsTopRightControlsCircleButton { width: 40px; height: 40px; margin-bottom: 8px; border-radius: 50%; background: rgba(0, 0, 0, 0.6); }
   </style></head><body><ytd-app style="display:contents">
   <a id="logo"><div id="logo-icon"><svg width="40" height="20" viewBox="0 0 28 20"><g><g><path d="M0 0h28v20H0z"/><path d="M11 6l7 4-7 4z" fill="#fff"/></g></g></svg></div></a>
-  <ytd-guide-renderer><ytd-guide-section-renderer>
+  ${pathname === '/one-section-sidebar' ? oneSectionGuide() : `<ytd-guide-renderer><ytd-guide-section-renderer>
     <ytd-guide-entry-renderer id="header-entry"><a href="/feed/subscriptions"><yt-formatted-string class="title">Subscriptions</yt-formatted-string></a></ytd-guide-entry-renderer>
     ${['Alpha', 'Beta', 'Gamma'].map(guideEntry).join('')}
-  </ytd-guide-section-renderer></ytd-guide-renderer>
+  </ytd-guide-section-renderer></ytd-guide-renderer>`}
   <ytd-browse page-subtype="${subtype}">${header}<ytd-rich-grid-renderer><div id="contents">
     ${VIDEOS.map(card).join('')}
   </div></ytd-rich-grid-renderer></ytd-browse>
@@ -255,14 +276,37 @@ try {
   // The popup shows the new settings as off, tagged "New".
   const NEW_TAGS = `[...document.querySelectorAll('.new-tag')].filter(t => !t.hidden).map(t => t.dataset.new.replace('detox-', ''))`;
   check('popup: new tags', await popup.evaluate(NEW_TAGS),
-    ['hide-watched', 'watched-button', 'watched-youtube', 'subs-picker', 'swap-comments', 'original-titles']);
+    ['hide-watched', 'watched-button', 'watched-youtube', 'subs-picker', 'swap-comments', 'original-titles', 'side-sort-subs']);
+  // Header and footer: logo and name left, power button right; version left, support centred, feedback right.
+  const BOX = selector => `(() => { const r = document.querySelector('${selector}').getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; })()`;
+  const [logo, name, power, page, version, support, feedback, tabs] = await Promise.all(
+    ['.top .logo', '.top h1', '#extension-toggle', '.layout', '.bottom .version', '.bottom .support-btn', '.bottom .feedback-link', '.tabs']
+      .map(selector => popup.evaluate(BOX(selector))));
+  check('popup: logo and name left, power button right in the header',
+    [logo[0] < name[0], name[1] < power[0], page[1] - power[1] < 20, power[3] < 56], [true, true, true, true]);
+  check('popup: version left, support centred, feedback right in the footer',
+    [version[0] < support[0], support[1] < feedback[0], Math.abs((support[0] + support[1]) / 2 - (page[0] + page[1]) / 2) < 2,
+     page[3] - feedback[3] < 20], [true, true, true, true]);
+  check('popup: the tabs sit between header and footer', [tabs[2] > power[3], tabs[3] < support[2]], [true, true]);
+  check('popup: footer links', await popup.evaluate(`[...document.querySelectorAll('.bottom a')].map(a => a.getAttribute('href'))`),
+    ['https://www.patreon.com/c/exus541', 'https://chromewebstore.google.com/detail/mbdjpeppmemcbheedochgdejjoenijem/support']);
+  check('popup: nothing sticks out, no website or social buttons', await popup.evaluate(
+    `[document.querySelector('.layout').scrollHeight <= 600, document.querySelector('.layout').scrollWidth <= 500, document.querySelectorAll('.link-btn, .sidebar-links').length]`),
+    [true, true, 0]);
+  const MASTER = `chrome.storage.sync.get('extensionEnabled').then(d => [d.extensionEnabled, document.getElementById('extension-toggle').getAttribute('aria-checked'), document.getElementById('extension-toggle').classList.contains('active')])`;
+  await popup.click('#extension-toggle');
+  check('popup: the power button turns the extension off', await popup.evaluate(MASTER), [false, 'false', false]);
+  await popup.shot('popup-off');
+  await popup.click('#extension-toggle');
+  check('popup: and on again', await popup.evaluate(MASTER), [true, 'true', true]);
+
   check('popup: threshold hidden while off', await popup.evaluate(`document.getElementById('watched-threshold-row').hidden`), true);
   await popup.click('[data-id="detox-hide-watched"]');
   check('popup: threshold shown, default 80 %', await popup.evaluate(
     `[document.getElementById('watched-threshold-row').hidden, document.getElementById('watched-threshold').value]`), [false, '80']);
   await popup.click('[data-id="detox-subs-picker"]');
   check('popup: new tags gone after use', await popup.evaluate(NEW_TAGS),
-    ['watched-button', 'watched-youtube', 'swap-comments', 'original-titles']);
+    ['watched-button', 'watched-youtube', 'swap-comments', 'original-titles', 'side-sort-subs']);
   await popup.shot('popup');
 
   // Watched videos.
@@ -420,8 +464,45 @@ try {
   await popup.goto(popupUrl);
   await popup.click('[data-id="detox-block-buttons"]');
   await popup.click('[data-id="detox-logo-icon"]');
-  await sleep(3500);
+  for (let tries = 0; tries < 12 && await tab.evaluate(PAGE_BUTTONS) < 2; tries++) await sleep(1000); // the page tab is in the background
   check('both on again, without reload', [await tab.evaluate(PAGE_BUTTONS), (await tab.evaluate(LOGO))[0]], [2, 1]);
+
+  // Sidebar switches in YouTube's newer layout: each hides its own entries only.
+  await tab.goto('https://www.youtube.com/one-section-sidebar');
+  const hiddenBy = cls => tab.evaluate(`(() => {
+    document.body.classList.add('${cls}');
+    const gone = [...document.querySelectorAll('[data-name]')].filter(el => !el.getClientRects().length).map(el => el.dataset.name);
+    document.body.classList.remove('${cls}');
+    return gone;
+  })()`);
+  for (const [cls, expected] of [
+    ['side-hide-home', ['Home']], ['side-hide-shorts', ['Shorts']], ['hide-shorts', ['Shorts']],
+    ['side-hide-you', ['You']], ['side-hide-subs', ['Subscriptions']],
+    ['side-hide-explore', ['Movies', 'Music', 'Live']], ['side-hide-more', ['More']],
+    ['side-hide-report', []], ['side-hide-legal', ['Footer']],
+  ]) check(`one-section sidebar: ${cls} hides ${expected.join(', ') || 'nothing'}`, await hiddenBy(cls), expected);
+  const COUNT = `document.querySelector('.ytf-sub-count')?.textContent || ''`;
+  for (let tries = 0; tries < 12 && !await tab.evaluate(COUNT); tries++) await sleep(1000);
+  check('one-section sidebar: the count leaves out Music and Live', await tab.evaluate(COUNT), '(3)');
+
+  // Sorting the subscriptions in the sidebar (upload dates need YouTube itself).
+  const ORDER = `[...document.querySelectorAll('ytd-guide-entry-renderer a[href^="/@"]')]
+    .filter(a => a.offsetParent).map(a => [a.getBoundingClientRect().top, a.title])
+    .sort((a, b) => a[0] - b[0]).map(x => x[1])`;
+  check('sorting off by default: no buttons', await tab.evaluate(`document.querySelectorAll('.ytf-sort').length`), 0);
+  await popup.goto(popupUrl);
+  await popup.click('[data-tab="sidepanel"]');
+  await popup.evaluate(`document.querySelector('[data-id="side-sort-subs"]').click()`);
+  await sleep(1500);
+  await tab.goto('https://www.youtube.com/one-section-sidebar');
+  check('sorting on: YouTube\'s order first', [await tab.evaluate(`document.querySelectorAll('.ytf-sort button').length`), await tab.evaluate(ORDER)],
+    [3, ['Gamma', 'Alpha', 'Beta']]);
+  await tab.click('.ytf-sort [data-sort="az"]');
+  check('sorting: A to Z', await tab.evaluate(ORDER), ['Alpha', 'Beta', 'Gamma']);
+  await tab.goto('https://www.youtube.com/one-section-sidebar');
+  check('sorting: A to Z survives a reload', await tab.evaluate(ORDER), ['Alpha', 'Beta', 'Gamma']);
+  await tab.click('.ytf-sort [data-sort="youtube"]');
+  check('sorting: back to YouTube\'s order', await tab.evaluate(ORDER), ['Gamma', 'Alpha', 'Beta']);
 
   // Channel picker.
   await tab.goto(subs);

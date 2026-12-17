@@ -67,7 +67,7 @@
   function loadSettings() {
     // Chrome reads the following keys from sync storage (cross-device):
     YTFStore.load(
-      ['detoxSettings', 'sidepanelSettings', 'channelRules', 'blockedVideos', 'blockedChannels', 'extensionEnabled', 'subsView'],
+      ['detoxSettings', 'sidepanelSettings', 'channelRules', 'blockedVideos', 'blockedChannels', 'extensionEnabled', 'subsView', 'subsSort'],
       (data) => {
 
         // If the extension is disabled → undo everything and stop
@@ -105,6 +105,7 @@
           alsoOnYouTube: settings.detoxSettings.watchedHideOnYouTube
         });
         YTFPicker.configure({ enabled: settings.detoxSettings.subsPicker, view: settings.subsView });
+        YTFSort.configure({ enabled: settings.sidepanelSettings.sortSubs, mode: data.subsSort });
         refilter();             // Filter all videos on the page
         if (settings.sidepanelSettings.autoExpandSubs) autoExpandSubscriptions();
         settingsLoaded = true;
@@ -119,11 +120,11 @@
 
   // Wenn sich die Einstellungen im Popup ändern → Seite sofort neu filtern
   // These keys are data, not settings: their modules handle changes themselves.
-  const DATA_KEYS = ['watchedVideos', 'watchedClearSeen', 'watchedPending', 'subsChannels', 'touchedNew', 'syncFailed'];
+  const DATA_KEYS = ['watchedVideos', 'watchedClearSeen', 'watchedPending', 'subsChannels', 'touchedNew', 'syncFailed', 'subsUploads'];
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && !Object.keys(changes).every(key => DATA_KEYS.includes(key))) loadSettings();
-    // The channel choice of the subscriptions page, changed on another device or tab.
-    else if (area === 'sync' && changes.subsView) loadSettings();
+    // Channel choice and sidebar order, changed on another device or tab.
+    else if (area === 'sync' && (changes.subsView || changes.subsSort)) loadSettings();
   });
 
   YTFWatched.start({
@@ -138,6 +139,8 @@
       refilter();
     }
   });
+
+  YTFSort.start(listSidebarChannels);
 
   // Beim ersten Laden der Seite → Einstellungen laden
   loadSettings();
@@ -236,6 +239,8 @@
         /* ── Shorts ausblenden (mehrere Selektoren für Robustheit) ── */
         /* Shorts in der Sidebar-Navigation */
         body.hide-shorts ytd-guide-entry-renderer:has(a[href*="/shorts"]),
+        body.hide-shorts ytd-guide-entry-renderer:has(path[d^="m13.467 1.19"]),
+        body.hide-shorts ytd-mini-guide-entry-renderer:has(path[d^="m13.467 1.19"]),
         body.hide-shorts ytd-mini-guide-entry-renderer:has(a[href*="/shorts"]),
         /* Shorts-Regalzeile im Feed */
         body.hide-shorts ytd-rich-shelf-renderer[is-shorts],
@@ -269,31 +274,44 @@
         body.side-hide-shorts ytd-mini-guide-entry-renderer:has(a[href*="/shorts"]),
         body.side-hide-shorts ytd-mini-guide-entry-renderer:has(path[d^="m13.467 1.19"]) { display: none !important; }
 
-        /* Abonnements-Bereich in der Sidebar */
-        body.side-hide-subs ytd-guide-section-renderer:has(ytd-guide-section-title-renderer a[href="/feed/subscriptions"]),
+        /* YouTube has two sidebar layouts. Older: one ytd-guide-section-renderer per
+           group. Newer: ONE section holds everything and the groups are
+           ytd-guide-collapsible-section-entry-renderer inside it. A whole section may
+           therefore only be hidden if the Home link is not in it. */
+
+        /* Subscriptions */
+        body.side-hide-subs ytd-guide-section-renderer:not(:has(a[href="/"])):has(ytd-guide-section-title-renderer a[href="/feed/subscriptions"], #header-entry a[href="/feed/subscriptions"]),
+        body.side-hide-subs ytd-guide-collapsible-section-entry-renderer:has(#header-entry a[href="/feed/subscriptions"]),
         body.side-hide-subs ytd-mini-guide-entry-renderer:has(a[href="/feed/subscriptions"]) { display: none !important; }
 
-        /* "Du" (Library/You) in der Sidebar */
+        /* You (library) */
         body.side-hide-you ytd-guide-entry-renderer:has(a[href="/feed/you"]),
         body.side-hide-you ytd-mini-guide-entry-renderer:has(a[href="/feed/you"]),
-        body.side-hide-you ytd-guide-section-renderer:has(a[href="/feed/you"]) { display: none !important; }
+        body.side-hide-you ytd-guide-collapsible-section-entry-renderer:has(#header-entry a[href="/feed/you"]),
+        body.side-hide-you ytd-guide-section-renderer:not(:has(a[href="/"])):has(a[href="/feed/you"]) { display: none !important; }
 
-        /* Entdecken/Explore in der Sidebar */
-        body.side-hide-explore ytd-guide-section-renderer:has(a[href*="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"]),
+        /* Explore: its own section, or single entries (Movies, Music, Live, ...) */
+        body.side-hide-explore ytd-guide-section-renderer:not(:has(a[href="/"], a[href="/feed/subscriptions"], a[href="/feed/you"])):has(a[href*="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"]),
+        body.side-hide-explore ytd-guide-section-renderer:has(a[href="/"]) #items > ytd-guide-entry-renderer:has(
+          a[href*="/feed/storefront"], a[href*="/feed/trending"], a[href*="/feed/explore"],
+          a[href*="/gaming"], a[href*="/podcasts"], a[href*="/playables"],
+          a[href*="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"], a[href*="/channel/UC4R8DWoMoI7CAwX8_LjQHig"],
+          a[href*="/channel/UCYfdidRxbB8Qhf0Nx7ioOYw"], a[href*="/channel/UCEgdi0XIXXZ-qJOFPf4JSKw"],
+          a[href*="/channel/UCtFRv9O2AHqOZjjynzrv-xg"], a[href*="/channel/UCrpQ4p1Ql_hG8rKXIKM1MOQ"]),
         body.side-hide-explore ytd-guide-entry-renderer:has(a[href="/feed/trending"]) { display: none !important; }
 
-        /* "Mehr von YouTube" in der Sidebar */
-        body.side-hide-more ytd-guide-section-renderer:has(a[href="/premium"]),
-        body.side-hide-more ytd-guide-section-renderer:has(a[href*="/music"]) { display: none !important; }
+        /* More from YouTube */
+        body.side-hide-more ytd-guide-section-renderer:not(:has(a[href="/"])):has(a[href="/premium"], a[href*="music.youtube.com"]),
+        body.side-hide-more ytd-guide-collapsible-section-entry-renderer:has(#section-items a[href="/premium"], #section-items a[href*="music.youtube.com"], #section-items a[href*="youtubekids.com"]) { display: none !important; }
 
-        /* Verlauf in der Sidebar */
+        /* Report history */
         body.side-hide-report ytd-guide-entry-renderer:has(a[href="/reporthistory"]),
-        body.side-hide-report ytd-guide-section-renderer:has(a[href="/reporthistory"]) { display: none !important; }
+        body.side-hide-report ytd-guide-section-renderer:not(:has(a[href="/"])):has(a[href="/reporthistory"]) { display: none !important; }
 
-        /* Legal / Legal in the sidebar */
+        /* Legal */
         body.side-hide-legal ytd-guide-footer-renderer,
         body.side-hide-legal #footer.ytd-guide-renderer,
-        body.side-hide-legal ytd-guide-section-renderer:has(a[href="/reporthistory"]) { display: none !important; }
+        body.side-hide-legal ytd-guide-section-renderer:not(:has(a[href="/"])):has(a[href="/reporthistory"]) { display: none !important; }
 
         /* Full Navigation Sidebar Hide */
         body.side-hide-guide ytd-guide-renderer,
@@ -438,10 +456,10 @@
   //
   function autoExpandSubscriptions() {
     if (!extensionEnabled) return;
-    // Search for the "Show more" button in the subscriptions section:
-    const expander = document.querySelector(
-      'ytd-guide-section-renderer:has(a[href="/feed/subscriptions"]) #expander-item'
-    );
+    // Only the "Show more" of the subscriptions, not one of another group:
+    const expander = findSubscriptionsTitleLinks()
+      .map(({ section }) => section.querySelector(SHOW_MORE_SEL))
+      .find(Boolean);
     if (expander && !expander.hasAttribute('active-filter-expanded')) {
       const text = expander.innerText.toLowerCase();
       // Unterstützt mehrere Sprachen:
@@ -493,13 +511,14 @@
     return seen.size;
   }
 
-  // The sidebar section whose TITLE links to /feed/subscriptions.
-  // Current YouTube layout: the title is  ytd-guide-entry-renderer#header-entry  (verified).
-  // Older layout:           a link inside  ytd-guide-section-title-renderer.
+  // The sidebar group whose TITLE links to /feed/subscriptions.
+  // Newest layout: ONE section holds the whole sidebar, the group is a
+  //   ytd-guide-collapsible-section-entry-renderer inside it (with other channels,
+  //   e.g. Music and Live, outside of the group).
+  // Older layouts: the group is the whole ytd-guide-section-renderer, the title is
+  //   #header-entry or a link inside ytd-guide-section-title-renderer.
   // (A plain "Subscriptions" entry in the main navigation also links to
   //  /feed/subscriptions, but it is neither of these, so it is ignored.)
-  // We count inside the whole ytd-guide-section-renderer: the channels are NOT
-  // inside the same inner container as the title.
   function findSubscriptionsTitleLinks() {
     const links = [];
     document.querySelectorAll('ytd-guide-section-renderer').forEach(section => {
@@ -507,7 +526,7 @@
         '#header-entry a[href="/feed/subscriptions"], ' +
         'ytd-guide-section-title-renderer a[href="/feed/subscriptions"]'
       );
-      if (link) links.push({ section, link });
+      if (link) links.push({ section: link.closest('ytd-guide-collapsible-section-entry-renderer') || section, link });
     });
     return links;
   }
@@ -669,8 +688,7 @@
   function isSubscriptionsShowMore(node) {
     const expander = node && node.closest && node.closest(SHOW_MORE_SEL);
     if (!expander) return false;
-    const section = expander.closest('ytd-guide-section-renderer');
-    return findSubscriptionsTitleLinks().some(target => target.section === section);
+    return findSubscriptionsTitleLinks().some(target => target.section.contains(expander));
   }
 
   // Remember whether the last real click was on "Show more":
@@ -1592,6 +1610,7 @@
     // Remove the check buttons and the channel picker:
     YTFWatched.configure({ enabled: false });
     YTFPicker.configure({ enabled: false });
+    YTFSort.configure({ enabled: false });
 
     // Remove our style tags:
     document.getElementById('yt-filter-priority-styles')?.remove();

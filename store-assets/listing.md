@@ -135,7 +135,7 @@ hide recommendations
 **Notes for certification**
 
 ```
-No account or login is needed. The extension runs only on youtube.com and stores its settings with chrome.storage; nothing is sent to the developer or to third parties. Only with "Show Original Titles" switched on it asks youtube.com for video titles (oEmbed, video ID only, no cookies).
+No account or login is needed. The extension runs only on youtube.com and stores its settings with chrome.storage; nothing is sent to the developer or to third parties. Only with "Sort Subscriptions List" set to "Newest upload first" it reads the public feeds of the subscribed channels from youtube.com (channel ID only, without cookies). Only with "Show Original Titles" switched on it asks youtube.com for video titles (oEmbed, video ID only, no cookies).
 
 How to test: open https://www.youtube.com, click the extension icon, open the Blocked tab, add a channel handle and reload - videos from that channel disappear from the feed. In the General tab switch on "Hide Shorts (Global)" to remove Shorts from the feed.
 
