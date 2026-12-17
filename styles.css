@@ -327,8 +327,53 @@ html[dark] .ytf-guide-tools { color-scheme: dark; }
 .ytf-pick[aria-pressed="true"] { color: var(--ytf-accent); }
 .ytf-pick[aria-pressed="true"] svg path + path { opacity: 1; }
 
+/* ── Sorted subscriptions in the sidebar ─────────────── */
+.ytf-sort { display: flex; gap: 4px; padding: 4px 0; }
+.ytf-sort button {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: var(--ytf-soft);
+    color: var(--ytf-text);
+    cursor: pointer;
+}
+.ytf-sort button:hover { background: var(--ytf-soft-hover); }
+.ytf-sort button[aria-pressed="true"] { background: var(--ytf-text); color: var(--ytf-text-inverse); }
+.ytf-sort[aria-busy="true"] [data-sort="newest"] svg { animation: ytf-sort-wait 1s ease-in-out infinite alternate; }
+@keyframes ytf-sort-wait { to { opacity: 0.25; } }
+.ytf-sort svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+/* One column for the channels before and behind "Show more", so that `order`
+   can sort across both. A folded group stays folded. */
+ytd-guide-collapsible-section-entry-renderer[is-expanded] .ytf-sorted,
+ytd-guide-section-renderer > #items.ytf-sorted {
+    display: flex !important;
+    flex-direction: column;
+}
+.ytf-sorted ytd-guide-collapsible-entry-renderer,
+.ytf-sorted ytd-guide-collapsible-entry-renderer #expanded,
+.ytf-sorted ytd-guide-collapsible-entry-renderer #expandable-items { display: contents !important; }
+.ytf-sorted ytd-guide-collapsible-entry-renderer:not([expanded]) #collapser-item { display: none !important; }
+.ytf-sorted:not(.ytf-guide-searching *):has(ytd-guide-collapsible-entry-renderer:not([expanded])) .ytf-sort-cut { display: none !important; }
+
 /* Sidebar search: also look behind "Show more". */
 .ytf-nomatch { display: none !important; }
 .ytf-guide-searching ytd-guide-collapsible-entry-renderer #expanded { display: block !important; }
 .ytf-guide-searching ytd-guide-collapsible-entry-renderer #expander-item,
 .ytf-guide-searching ytd-guide-collapsible-entry-renderer #collapser-item { display: none !important; }
+/* A sorted list stays one column while searching. */
+.ytf-guide-searching .ytf-sorted ytd-guide-collapsible-entry-renderer #expanded { display: contents !important; }

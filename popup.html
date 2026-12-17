@@ -10,13 +10,24 @@
 
 <body>
     <div class="layout">
+        <header class="top">
+            <div class="logo-area">
+                <img src="icons/icon48.png" alt="" class="logo">
+                <h1>YT Filter</h1>
+            </div>
+            <!-- In the header, so it shows on every tab and while the extension is off. -->
+            <div id="extension-toggle" class="power-toggle" title="Turn the extension on or off" role="switch" tabindex="0" aria-label="Extension enabled" aria-checked="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" aria-hidden="true">
+                    <path d="M12 3v9"></path>
+                    <path d="M17.7 6.3a8 8 0 1 1-11.4 0"></path>
+                </svg>
+                <span class="power-symbol">OFF</span>
+            </div>
+        </header>
+
+        <div class="middle">
         <!-- Sidebar Navigation -->
         <aside class="sidebar">
-            <header>
-                <div class="logo-area">
-                    <h1>YT Filter</h1><span class="version" id="app-current-version">v4.5.0</span>
-                </div>
-            </header>
             <nav class="tabs">
                 <button class="tab-btn active" data-tab="general"><span
                         data-i18n="tabGeneral">General</span></button>
@@ -29,22 +40,6 @@
                 <button class="tab-btn" data-tab="customization"><span
                         data-i18n="tabSettings">Settings</span></button>
             </nav>
-            <!-- In the sidebar, so they show on every tab and while the extension is off. -->
-            <div class="sidebar-links">
-                <a class="link-btn patreon" href="https://www.patreon.com/c/exus541" target="_blank" rel="noopener noreferrer"
-                    title="Support the development of YT Filter">
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.96 7.21c0-3.08-2.58-5.51-5.63-5.51s-5.51 2.43-5.51 5.51c0 3.04 2.47 5.51 5.51 5.51 3.04 0 5.63-2.43 5.63-5.51ZM2.09 1.7v20.6h4.18V1.7H2.09Z"/></svg>
-                    <span data-i18n="supportPatreon">Support on Patreon</span>
-                </a>
-                <a class="link-btn website" href="https://exus541.github.io/portfolio/" target="_blank" rel="noopener noreferrer">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-                    <span data-i18n="website">Website</span>
-                </a>
-            </div>
-            <div class="sidebar-footer">
-                <div id="extension-toggle" class="power-toggle" title="Turn the extension on or off" role="switch" tabindex="0" aria-label="Extension enabled" aria-checked="true"><span
-                        class="power-symbol">OFF</span></div>
-            </div>
         </aside>
 
         <main class="content">
@@ -192,6 +187,13 @@
                     <div class="detox-row"><label data-i18n="sideShowSubCount">Show Subscription Count</label>
                         <div class="eye-toggle" data-id="side-show-sub-count"></div>
                     </div>
+                    <div class="detox-row">
+                        <div class="row-label">
+                            <label data-i18n="sideSortSubs">Sort Subscriptions List</label>
+                            <span class="new-tag" data-new="side-sort-subs" data-i18n="newTag">New</span>
+                        </div>
+                        <div class="eye-toggle" data-id="side-sort-subs"></div>
+                    </div>
                 </div>
             </div>
 
@@ -281,6 +283,20 @@
                 </div>
             </div>
         </main>
+        </div>
+
+        <footer class="bottom">
+            <span class="version" id="app-current-version"></span>
+            <a class="support-btn" href="https://www.patreon.com/c/exus541" target="_blank" rel="noopener noreferrer"
+                title="Support the development of YT Filter">
+                <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"></path>
+                </svg>
+                <span data-i18n="supportUs">Support us</span>
+            </a>
+            <a class="feedback-link" href="https://chromewebstore.google.com/detail/mbdjpeppmemcbheedochgdejjoenijem/support"
+                target="_blank" rel="noopener noreferrer" data-i18n="feedback">Feedback</a>
+        </footer>
     </div>
     <script src="store.js"></script>
     <script src="popup.js"></script>

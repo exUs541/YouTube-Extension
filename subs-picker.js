@@ -223,7 +223,7 @@
     const query = Lib.searchKey(tools?.querySelector('input').value || '');
     document.querySelectorAll('.ytf-guide-searching').forEach(el => el.classList.remove('ytf-guide-searching'));
     // While searching, channels behind "Show more" take part too.
-    if (query) tools.closest('ytd-guide-section-renderer')?.classList.add('ytf-guide-searching');
+    if (query) tools.closest('ytd-guide-collapsible-section-entry-renderer, ytd-guide-section-renderer')?.classList.add('ytf-guide-searching');
     items.forEach(({ entry, name }) => {
       entry.classList.toggle('ytf-nomatch', !!query && !Lib.searchKey(name).includes(query));
     });
