@@ -38,10 +38,15 @@ Think of it as a **"Digital Detox Toolkit"** for YouTube.
 ## 2. Installation
 
 ### From the Chrome Web Store
-1. Visit the [YT Filter page on the Chrome Web Store](#)
+1. Visit the [YT Filter page on the Chrome Web Store](https://chromewebstore.google.com/detail/mbdjpeppmemcbheedochgdejjoenijem)
 2. Click **"Add to Chrome"**
 3. Confirm the installation
 4. The YT Filter icon appears in your browser toolbar
+
+### From Microsoft Edge Add-ons
+1. Visit the [YT Filter page on Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/youtube-channel-blocker-/kmbjgkefechegpkpfinkpodpdlkabnhd)
+2. Click **"Get"**
+3. Confirm the installation
 
 ### Manual Installation (Developer Mode)
 1. Download or clone the extension folder
@@ -360,7 +365,7 @@ Alternatively, you can use **"Delete All Rules"** (Channels tab) and **"Unblock 
 
 ## 🆘 Still need help?
 
-If you encounter a bug or have a feature request, please [open an issue on GitHub](#) or leave a review on the Chrome Web Store.
+If you encounter a bug or have a feature request, please [open an issue on GitHub](https://github.com/exUs541/YouTube-Extension/issues) or leave a review on the Chrome Web Store.
 
 ---
 
