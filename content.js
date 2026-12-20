@@ -2184,6 +2184,14 @@
     isProcessingQueue = false;
   }
 
+  // Opens a card's "three dots" menu with a click that does not bubble. A plain
+  // menuBtn.click() bubbles up to the card, which YouTube treats as a click on
+  // the card itself: it opens the video, or the Short, which then plays muted
+  // because the click was not made by the user.
+  function openMenuQuietly(menuBtn) {
+    menuBtn.dispatchEvent(new MouseEvent('click', { bubbles: false, cancelable: true, view: window }));
+  }
+
   async function triggerNativeHide(videoNode, isChannelBlocked) {
     videoNode.dataset.nativelyHidden = 'true';
 
@@ -2214,7 +2222,7 @@
       menuBtn.scrollIntoView({ block: 'center', inline: 'center' });
       
       await new Promise(resolve => setTimeout(resolve, 100));
-      menuBtn.click();
+      openMenuQuietly(menuBtn);
       
       // 2. Wait for the menu and retry if items aren't loaded yet
       for (let attempt = 0; attempt < 4; attempt++) {
@@ -2227,7 +2235,7 @@
 
         if (menuItems.length === 0) {
           // If no items found, try clicking the button again (sometimes first click fails)
-          if (attempt === 1) menuBtn.click();
+          if (attempt === 1) openMenuQuietly(menuBtn);
           continue;
         }
 
