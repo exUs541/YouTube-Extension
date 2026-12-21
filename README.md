@@ -9,6 +9,7 @@
   <a href="https://microsoftedge.microsoft.com/addons/detail/youtube-channel-blocker-/kmbjgkefechegpkpfinkpodpdlkabnhd"><img alt="Microsoft Edge Add-ons" src="https://img.shields.io/badge/Edge%20Add--ons-Install-0078D4?logo=microsoftedge&logoColor=white"></a>
   <a href="https://exus541.github.io/portfolio/details/ytfilter.html"><img alt="Website" src="https://img.shields.io/badge/Website-exus541.github.io-111827"></a>
   <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-34A853">
+  <a href="https://github.com/exUs541/YouTube-Extension/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/exUs541/YouTube-Extension/actions/workflows/ci.yml/badge.svg"></a>
 </p>
 
 <p align="center"><img src="store-assets/screenshots/screenshot-1-block-channels.png" alt="Block any YouTube channel with one click" width="760"></p>
@@ -83,6 +84,8 @@ The extension runs straight from this folder, there is no build step.
 | `store-assets/` | store texts, screenshots, logo sources and their generator, see its [README](store-assets/README.md) |
 | `docs/` | [user guide](docs/USER_GUIDE.md) |
 | `.github/` | release pipeline, see [RELEASING.md](.github/RELEASING.md) |
+
+Contributions are welcome, see [CONTRIBUTING](.github/CONTRIBUTING.md). Please report security problems privately, see [SECURITY](.github/SECURITY.md).
 
 ## License
 
