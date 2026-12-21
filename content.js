@@ -2149,145 +2149,22 @@
   every(1000, nudgeStuckFeed);
 
   // ════════════════════════════════════════════════════════════
-  // INTERNAL HIDE QUEUE: Process one hide action at a time
+  // SYNC HIDE WITH YOUTUBE
   // ════════════════════════════════════════════════════════════
   //
-  // Why a queue? 
-  //   YouTube only allows ONE menu to be open at a time.
-  //   If we try to click 10 buttons at once, they will cancel each other out.
+  // page.js runs the command behind "Not interested" (or "Don't recommend
+  // channel") from the card's own data, one at a time. No menu is opened, nothing
+  // scrolls and nothing flashes. Where the card offers no such command (search
+  // results), nothing happens. Opening the menu by script used to scroll the
+  // page, leave gaps between cards, and a click that bubbled up to the card
+  // opened the video or Short (muted, as it was not a real click).
   //
-  let nativeHideQueue = [];
-  let isProcessingQueue = false;
-
   function addToNativeHideQueue(videoNode, isChannelBlocked) {
     if (videoNode.dataset.nativelyHidden) return;
-    videoNode.dataset.nativelyHidden = 'queued';
-    nativeHideQueue.push({ node: videoNode, isChannelBlocked });
-    processNativeHideQueue();
-  }
-
-  async function processNativeHideQueue() {
-    if (isProcessingQueue || nativeHideQueue.length === 0) return;
-    isProcessingQueue = true;
-
-    while (nativeHideQueue.length > 0) {
-      const task = nativeHideQueue.shift();
-      try {
-        await triggerNativeHide(task.node, task.isChannelBlocked);
-      } catch (err) {
-        console.error('[YTF] Queue Task Failed:', err);
-      }
-      // Wait a bit between actions to stay under the radar and let UI settle
-      await new Promise(resolve => setTimeout(resolve, 1000));
-    }
-
-    isProcessingQueue = false;
-  }
-
-  // Opens a card's "three dots" menu with a click that does not bubble. A plain
-  // menuBtn.click() bubbles up to the card, which YouTube treats as a click on
-  // the card itself: it opens the video, or the Short, which then plays muted
-  // because the click was not made by the user.
-  function openMenuQuietly(menuBtn) {
-    menuBtn.dispatchEvent(new MouseEvent('click', { bubbles: false, cancelable: true, view: window }));
-  }
-
-  async function triggerNativeHide(videoNode, isChannelBlocked) {
     videoNode.dataset.nativelyHidden = 'true';
-
-    // 1. Find the "three dots" menu button
-    const menuBtn = videoNode.querySelector(
-      'button[aria-label*="menu"], yt-icon-button#button, .dropdown-trigger, #menu button, [id="menu"] [id="button"]'
-    );
-    if (!menuBtn) {
-      console.debug('[YTF] No menu button found for video');
-      return;
-    }
-
-    // Temporarily show the video so the menu can be opened (YouTube logic)
-    const oldDisplay = videoNode.style.display;
-    const oldOpacity = videoNode.style.opacity;
-    const oldPosition = videoNode.style.position;
-
-    videoNode.style.setProperty('display', 'block', 'important');
-    videoNode.style.setProperty('opacity', '0.01', 'important');
-    videoNode.style.setProperty('position', 'relative', 'important');
-    videoNode.style.setProperty('min-height', '20px', 'important');
-
-    try {
-      console.debug('[YTF] Triggering menu for:', getVideoTitle(videoNode));
-      
-      // Emulate hover to ensure YouTube's menu logic is ready
-      menuBtn.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
-      menuBtn.scrollIntoView({ block: 'center', inline: 'center' });
-      
-      await new Promise(resolve => setTimeout(resolve, 100));
-      openMenuQuietly(menuBtn);
-      
-      // 2. Wait for the menu and retry if items aren't loaded yet
-      for (let attempt = 0; attempt < 4; attempt++) {
-        await new Promise(resolve => setTimeout(resolve, 500));
-
-        // Search for menu items using broader selectors
-        const menuItems = document.querySelectorAll(
-          'ytd-menu-service-item-renderer, tp-yt-paper-item, ytd-menu-navigation-item-renderer, #items.ytd-menu-popup-renderer > *'
-        );
-
-        if (menuItems.length === 0) {
-          // If no items found, try clicking the button again (sometimes first click fails)
-          if (attempt === 1) openMenuQuietly(menuBtn);
-          continue;
-        }
-
-        let targetItem = null;
-        const searchTerms = isChannelBlocked 
-          ? ['recommend', 'empfehlen', 'recomendar', 'recommander', 'kanal nicht', 'don\'t recommend'] 
-          : ['interested', 'interesse', 'interesa', 'intéressé', 'interessa', 'ausblenden', 'hide'];
-
-        // Path for "Not interested" icon (circle with slash) - matches your screenshot!
-        const hideIconPath = 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM4 12c0-4.42 3.58-8 8-8 1.85 0 3.55.63 4.9 1.69L5.69 16.9C4.63 15.55 4 13.85 4 12zm8 8c-1.85 0-3.55-.63-4.9-1.69L18.31 7.1c1.06 1.35 1.69 3.05 1.69 4.9 0 4.42-3.58 8-8 8z';
-
-        for (const item of menuItems) {
-          const text = (item.innerText || item.textContent || '').toLowerCase();
-          
-          // Strategy A: Match by text
-          const textMatch = searchTerms.some(term => text.includes(term));
-          
-          // Strategy B: Match by Icon Path (very robust)
-          let iconMatch = false;
-          const svgPath = item.querySelector('path');
-          if (svgPath && svgPath.getAttribute('d') === hideIconPath) {
-            iconMatch = true;
-          }
-
-          if (textMatch || iconMatch) {
-            targetItem = item;
-            break;
-          }
-        }
-
-        if (targetItem) {
-          console.log('[YTF] Natively hiding:', getVideoTitle(videoNode));
-          targetItem.click();
-          
-          // Give YouTube a moment to process the click before closing
-          await new Promise(resolve => setTimeout(resolve, 200));
-          break; 
-        }
-      }
-
-      // Close menu
-      document.body.click();
-
-    } catch (err) {
-      console.error('[YTF] Error during native hide:', err);
-    } finally {
-      // Restore hidden state
-      videoNode.style.setProperty('display', oldDisplay);
-      videoNode.style.setProperty('opacity', oldOpacity);
-      videoNode.style.setProperty('position', oldPosition);
-      videoNode.style.removeProperty('min-height');
-    }
+    videoNode.toggleAttribute('data-ytf-hide-channel', !!isChannelBlocked);
+    videoNode.dispatchEvent(new CustomEvent('ytf-hide-on-youtube', { bubbles: true }));
+    videoNode.removeAttribute('data-ytf-hide-channel');
   }
 
 })(); // End of IIFE

@@ -19,29 +19,28 @@
   const queue = [];
   let sending = false;
 
-  function firstMatch(node, test, seen = new Set()) {
-    if (!node || typeof node !== 'object' || seen.has(node)) return null;
-    seen.add(node);
-    const hit = test(node);
-    if (hit) return hit;
-    for (const value of Object.values(node)) {
-      const found = firstMatch(value, test, seen);
-      if (found) return found;
-    }
-    return null;
+  // Every entry of the card's menu that sends feedback, in menu order. In the
+  // Subscriptions feed that is "Hide". In the other feeds it is "Not interested",
+  // followed by "Don't recommend channel". Pages without such entries (search
+  // results) give an empty list: nothing is sent there.
+  function feedbackCommands(data) {
+    const found = [];
+    const seen = new Set();
+    (function walk(node) {
+      if (!node || typeof node !== 'object' || seen.has(node)) return;
+      seen.add(node);
+      if (node.feedbackEndpoint?.feedbackToken) { found.push(node); return; }
+      for (const value of Object.values(node)) walk(value);
+    })(data);
+    return found;
   }
 
-  // The first entry of the card's menu that sends feedback: "Hide" in the
-  // Subscriptions feed.
-  const hideCommand = data => firstMatch(data, node => {
-    const entry = node.listItemViewModel || node.menuServiceItemRenderer;
-    return entry && firstMatch(entry, part => (part.feedbackEndpoint?.feedbackToken ? part : null));
-  });
-
-  function commandOf(card) {
+  // wanted: 'first' (hide / not interested) or 'channel' (don't recommend channel)
+  function commandOf(card, wanted = 'first') {
     for (const el of [card, card.querySelector('yt-lockup-view-model')]) {
       const data = el && (el.data || el.rawProps?.data || el.componentProps?.data);
-      const command = hideCommand(typeof data === 'function' ? data() : data);
+      const commands = feedbackCommands(typeof data === 'function' ? data() : data);
+      const command = wanted === 'channel' ? commands[1] : commands[0];
       if (command) return command;
     }
     return null;
@@ -59,9 +58,11 @@
     setTimeout(() => { sending = false; sendNext(); }, PAUSE_MS);
   }
 
+  // content.js sends "ytf-hide-on-youtube" for "Sync Hide with YouTube" too. It
+  // marks the card with data-ytf-hide-channel when the channel is to be dropped.
   document.addEventListener('ytf-hide-on-youtube', event => {
     const card = event.target;
-    const command = commandOf(card);
+    const command = commandOf(card, card.hasAttribute('data-ytf-hide-channel') ? 'channel' : 'first');
     if (!command) return;
     card.setAttribute('data-ytf-hide-sent', ''); // tells watched.js
     queue.push({ card, command });
