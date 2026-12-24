@@ -126,11 +126,13 @@ function page(url) {
   window.sentToYouTube = [];
   document.querySelector('ytd-app').addEventListener('yt-action',
     event => window.sentToYouTube.push(event.detail.args[1].feedbackEndpoint.feedbackToken));
+  // As on YouTube today: \`data\` is a Symbol, the real data is behind a function.
   document.querySelectorAll('ytd-rich-item-renderer').forEach(el => {
-    el.data = { content: { menu: { listItems: [
+    el.data = Symbol('data');
+    el.rawProps = { data: () => ({ content: { menu: { listItems: [
       { listItemViewModel: { title: 'Save', command: { addToPlaylistCommand: {} } } },
       { listItemViewModel: { title: 'Hide', command: { feedbackEndpoint: { feedbackToken: 'hide-' + el.id } } } },
-    ] } } };
+    ] } } }) };
   });
   </script></body></html>`;
 }

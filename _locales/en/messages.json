@@ -21,31 +21,31 @@
                           "message":  "General Settings"
                       },
     "generalSub":  {
-                       "message":  "Global detox and redirection controls."
+                       "message":  "Global detox and redirection controls. Open eye = shown, crossed-out eye = hidden."
                    },
     "redirectHome":  {
                          "message":  "Redirect Home to Subs"
                      },
     "hideHomeFeed":  {
-                         "message":  "Hide Home Feed"
+                         "message":  "Home Feed"
                      },
     "hideSidebar":  {
-                        "message":  "Hide Related Videos (Watch Page)"
+                        "message":  "Related Videos (Watch Page)"
                     },
     "hideComments":  {
-                         "message":  "Hide Comments"
+                         "message":  "Comments"
                      },
     "hideTrending":  {
-                         "message":  "Hide Trending/Explore"
+                         "message":  "Trending / Explore"
                      },
     "hideShorts":  {
-                       "message":  "Hide Shorts (Global)"
+                       "message":  "Shorts (Global)"
                    },
     "hideEndscreen":  {
-                          "message":  "Hide Endscreen"
+                          "message":  "Endscreens"
                       },
     "hideNotifications":  {
-                              "message":  "Hide Notifications"
+                              "message":  "Notifications"
                           },
     "languageLabel":  {
                           "message":  "Language"
@@ -54,34 +54,34 @@
                             "message":  "Sidepanel Customization"
                         },
     "sidepanelSub":  {
-                         "message":  "Hide specific sidebar sections."
+                         "message":  "Choose which sidebar sections are shown. Open eye = shown, crossed-out eye = hidden."
                      },
     "sideHideHome":  {
-                         "message":  "Hide Home"
+                         "message":  "Home"
                      },
     "sideHideShorts":  {
-                           "message":  "Hide Shorts"
+                           "message":  "Shorts"
                        },
     "sideHideSubs":  {
-                         "message":  "Hide Subscriptions"
+                         "message":  "Subscriptions"
                      },
     "sideHideYou":  {
-                        "message":  "Hide You"
+                        "message":  "You"
                     },
     "sideHideExplore":  {
-                            "message":  "Hide Explore"
+                            "message":  "Explore"
                         },
     "sideHideMore":  {
-                         "message":  "Hide More from YT"
+                         "message":  "More from YouTube"
                      },
     "sideHideHistory":  {
-                            "message":  "Hide Report History"
+                            "message":  "Report History"
                         },
     "sideHideLegal":  {
-                          "message":  "Hide Legal"
+                          "message":  "Legal"
                       },
     "sideHideGuide":  {
-                          "message":  "Hide Main Navigation Sidebar"
+                          "message":  "Main Navigation Sidebar"
                       },
     "sideAutoExpand":  {
                            "message":  "Auto-expand Subscriptions"
@@ -252,7 +252,7 @@
                     },
     "supportUs": { "message": "Support us" },
     "feedback": { "message": "Feedback" },
-    "hideWatched":  { "message": "Hide Watched Videos" },
+    "hideWatched":  { "message": "Watched Videos" },
     "watchedFrom":  { "message": "Counts as watched from" },
     "subsPicker":  { "message": "Channel Picker in Subscriptions" },
     "newTag":  { "message": "New" },

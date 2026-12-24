@@ -88,18 +88,20 @@ The **General** tab contains global toggles that affect the entire YouTube site.
 
 ### Available Toggles
 
+Each eye shows whether the part of YouTube named next to it is shown (open eye) or hidden (crossed-out eye). Settings with a check mark are plain on/off options.
+
 | Setting | What it does |
 |---------|-------------|
 | **Redirect Home to Subs** | When you click the YouTube logo, you'll go to your Subscriptions page instead of the Home feed. Great for avoiding algorithmic recommendations! |
-| **Hide Home Feed** | Removes the entire video grid from the YouTube homepage. Only the search bar and navigation remain. |
-| **Hide Related Sidebar** | Removes the "Up Next" / recommended videos sidebar that appears when watching a video. |
-| **Hide Comments** | Hides the entire comment section below videos. |
-| **Hide Shorts (Global)** | Removes ALL YouTube Shorts everywhere – from the home feed, search results, and the Shorts shelf. |
-| **Hide Endscreens** | Removes the suggested video overlays that appear at the end of videos. |
-| **Hide Notifications** | Hides the notification bell and its counter in the YouTube header. |
-| **Hide Trending** | Removes trending/explore content from the feed. |
+| **Home Feed** | Removes the entire video grid from the YouTube homepage. Only the search bar and navigation remain. |
+| **Related Videos (Watch Page)** | Removes the "Up Next" / recommended videos sidebar that appears when watching a video. |
+| **Comments** | Hides the entire comment section below videos. |
+| **Shorts (Global)** | Removes ALL YouTube Shorts everywhere – from the home feed, search results, and the Shorts shelf. |
+| **Endscreens** | Removes the suggested video overlays that appear at the end of videos. |
+| **Notifications** | Hides the notification bell and its counter in the YouTube header. |
+| **Trending / Explore** | Removes trending/explore content from the feed. |
 | **Show Original Titles** | Shows video titles as the creator wrote them instead of YouTube's automatic translation: in lists, on the video page and in the browser tab. The original title may appear a moment after the page. |
-| **Swap Comments & Related Videos** | Shows the comments to the right of the video, in a column that scrolls on its own, and moves the recommended videos below the video. You can scroll through the comments while the video stays in view, also in theater mode. Applies when the window is wide enough for two columns and comments are not hidden; fullscreen shows only the video. With **Hide Related Sidebar** on, only the recommendations are hidden. |
+| **Swap Comments & Related Videos** | Shows the comments to the right of the video, in a column that scrolls on its own, and moves the recommended videos below the video. You can scroll through the comments while the video stays in view, also in theater mode. Applies when the window is wide enough for two columns and comments are not hidden; fullscreen shows only the video. With **Related Videos (Watch Page)** on, only the recommendations are hidden. |
 
 ### How Toggles Work
 - Click the toggle icon to switch between **visible** (open eye) and **hidden** (crossed-out eye)
@@ -109,9 +111,9 @@ The **General** tab contains global toggles that affect the entire YouTube site.
 
 ---
 
-### Hide Watched Videos
+### Watched Videos
 
-Switch on **Hide Watched Videos** and videos you have seen are hidden on the home feed, in your subscriptions, in search, on channel pages and in the recommendations. Your history and playlists stay complete.
+Switch on **Watched Videos** and videos you have seen are hidden on the home feed, in your subscriptions, in search, on channel pages and in the recommendations. Your history and playlists stay complete.
 
 A video counts as watched when
 
@@ -132,9 +134,9 @@ Switch on **Channel Picker in Subscriptions** and every channel in YouTube's sid
 
 It is YouTube's own feed that is filtered, so videos you hid on another device stay hidden here too. Older videos of a channel come in as YouTube loads them, which can take a while when the channel posted long ago.
 
-Under **Hide Watched Videos**, switch on **Check button also hides on YouTube** and the check button also runs YouTube's own **Hide**, so the video leaves your subscriptions on your phone and every other device. This starts a few seconds after the click, so **Undo** still works. YouTube only offers **Hide** in Subscriptions: a video you mark elsewhere is hidden there as soon as you open Subscriptions in this browser.
+Under **Watched Videos**, switch on **Check button also hides on YouTube** and the check button also runs YouTube's own **Hide**, so the video leaves your subscriptions on your phone and every other device. This starts a few seconds after the click, so **Undo** still works. YouTube only offers **Hide** in Subscriptions: a video you mark elsewhere is hidden there as soon as you open Subscriptions in this browser.
 
-Videos that count as watched because they were played are only hidden in this browser, unless you switch on **Also hide played videos on YouTube** under **Hide Watched Videos**.
+Videos that count as watched because they were played are only hidden in this browser, unless you switch on **Also hide played videos on YouTube** under **Watched Videos**.
 
 ---
 
@@ -146,14 +148,14 @@ The **Sidepanel** tab lets you hide specific sections from YouTube's left naviga
 
 | Setting | What it hides |
 |---------|--------------|
-| **Hide Home** | The "Home" button in the sidebar |
-| **Hide Shorts** | The "Shorts" button in the sidebar |
-| **Hide Subscriptions** | The "Subscriptions" button |
-| **Hide My YouTube** | The "Your channel" / "My YouTube" section |
-| **Hide Explore** | The entire "Explore" section (Trending, Music, Gaming, etc.) |
-| **Hide More from YouTube** | The "More from YouTube" section (YouTube Premium, Music, Kids) |
-| **Hide Report History** | The report history link |
-| **Hide Legal Notice** | Legal links at the bottom (Terms, Privacy, etc.) |
+| **Home** | The "Home" button in the sidebar |
+| **Shorts** | The "Shorts" button in the sidebar |
+| **Subscriptions** | The "Subscriptions" button |
+| **You** | The "Your channel" / "My YouTube" section |
+| **Explore** | The entire "Explore" section (Trending, Music, Gaming, etc.) |
+| **More from YouTube** | The "More from YouTube" section (YouTube Premium, Music, Kids) |
+| **Report History** | The report history link |
+| **Legal** | Legal links at the bottom (Terms, Privacy, etc.) |
 
 ### Special Features: Subscriptions
 At the bottom of this tab (below the divider), there are two special toggles:
