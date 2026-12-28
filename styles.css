@@ -377,3 +377,38 @@ ytd-guide-section-renderer > #items.ytf-sorted {
 .ytf-guide-searching ytd-guide-collapsible-entry-renderer #collapser-item { display: none !important; }
 /* A sorted list stays one column while searching. */
 .ytf-guide-searching .ytf-sorted ytd-guide-collapsible-entry-renderer #expanded { display: contents !important; }
+
+/* ── Comments button under the video ─────────────────── */
+/* Round like YouTube's own buttons beside it, in light and dark. */
+.ytf-comments-btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin-left: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--yt-sys-color-baseline--additive-background, var(--yt-spec-badge-chip-background, rgba(0, 0, 0, 0.05)));
+    color: var(--yt-sys-color-baseline--text-primary, var(--yt-spec-text-primary, #0f0f0f));
+    cursor: pointer;
+}
+
+.ytf-comments-btn:hover {
+    background: var(--yt-sys-color-baseline--mono-tonal-hover, var(--yt-spec-button-chip-background-hover, rgba(0, 0, 0, 0.1)));
+}
+
+.ytf-comments-btn:focus-visible { outline: 2px solid currentColor; }
+
+.ytf-comments-btn svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}

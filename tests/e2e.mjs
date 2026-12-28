@@ -116,6 +116,10 @@ function page(url) {
     <ytd-guide-entry-renderer id="header-entry"><a href="/feed/subscriptions"><yt-formatted-string class="title">Subscriptions</yt-formatted-string></a></ytd-guide-entry-renderer>
     ${['Alpha', 'Beta', 'Gamma'].map(guideEntry).join('')}
   </ytd-guide-section-renderer></ytd-guide-renderer>`}
+  ${pathname === '/watch' ? `<ytd-watch-flexy><ytd-watch-metadata>
+    <ytd-channel-name><a href="/@alpha">Alpha</a></ytd-channel-name>
+    <div id="actions"><div id="top-level-buttons-computed"></div></div>
+  </ytd-watch-metadata><ytd-comments id="comments">Comments</ytd-comments></ytd-watch-flexy>` : ''}
   <ytd-browse page-subtype="${subtype}">${header}<ytd-rich-grid-renderer><div id="contents">
     ${VIDEOS.map(card).join('')}
   </div></ytd-rich-grid-renderer></ytd-browse>
@@ -662,7 +666,7 @@ try {
   await sleep(7000);
   check('and only once', await tab.evaluate(SENT), []);
 
-  await tab.evaluate(`document.querySelector('#G1').data = null`);
+  await tab.evaluate(`Object.assign(document.querySelector('#G1'), { data: null, rawProps: null })`);
   await tab.click('#G1 .ytf-watched-btn');
   await sleep(8000);
   check('a card without "Hide": says so', await tab.evaluate(TOAST), 'YouTube could not hide this video');
@@ -739,6 +743,31 @@ try {
   await sleep(1000);
   const shown = await tab.evaluate(VISIBLE);
   check('a hidden card that lost its video stays hidden', [shown.includes('D1'), shown.includes('G1')], [true, false]);
+
+  // The comments button under a video.
+  const COMMENT_BUTTON = `[...document.querySelectorAll('#top-level-buttons-computed > .ytf-comments-btn')].map(b => b.title)`;
+  const COMMENTS = `getComputedStyle(document.querySelector('#comments')).display !== 'none'`;
+  const save = data => popup.evaluate(`new Promise(done => YTFStore.save(${JSON.stringify(data)}, done))`);
+  const load = () => popup.evaluate(`new Promise(done => YTFStore.load(['detoxSettings', 'channelRules'], done))`);
+  await popup.goto(popupUrl);
+  const kept = await load();
+  await tab.goto(`https://www.youtube.com/watch?v=${vid('A1')}`);
+  check('comments button: one, offers to hide', await tab.evaluate(COMMENT_BUTTON), ['Hide comments']);
+  await tab.click('.ytf-comments-btn');
+  check('comments button: hides the comments',
+    [await tab.evaluate(COMMENTS), await tab.evaluate(COMMENT_BUTTON), (await load()).detoxSettings.hideComments],
+    [false, ['Show comments'], true]);
+  await tab.click('.ytf-comments-btn');
+  check('comments button: shows them again',
+    [await tab.evaluate(COMMENTS), (await load()).detoxSettings.hideComments], [true, false]);
+  await save({ channelRules: [{ handle: '@alpha', name: 'Alpha', rules: { hideComments: true } }] });
+  await sleep(500);
+  await tab.click('.ytf-comments-btn');
+  const after = await load();
+  check('comments button: changes the rule of the channel, not the general setting',
+    [await tab.evaluate(COMMENTS), after.channelRules[0].rules.hideComments, after.detoxSettings.hideComments],
+    [true, false, false]);
+  await save({ channelRules: kept.channelRules || [], detoxSettings: kept.detoxSettings || {} });
 
   // Sync refuses items over 8 KB: a long list of blocked channels must not be
   // lost, and must not keep other settings from being saved.

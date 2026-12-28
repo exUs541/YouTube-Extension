@@ -95,7 +95,7 @@ Each eye shows whether the part of YouTube named next to it is shown (open eye) 
 | **Redirect Home to Subs** | When you click the YouTube logo, you'll go to your Subscriptions page instead of the Home feed. Great for avoiding algorithmic recommendations! |
 | **Home Feed** | Removes the entire video grid from the YouTube homepage. Only the search bar and navigation remain. |
 | **Related Videos (Watch Page)** | Removes the "Up Next" / recommended videos sidebar that appears when watching a video. |
-| **Comments** | Hides the entire comment section below videos. |
+| **Comments** | Hides the entire comment section below videos. The same switch is under every video: the speech bubble button beside Like and Share shows or hides the comments with one click. On a channel with its own rule, the button changes that rule. |
 | **Shorts (Global)** | Removes ALL YouTube Shorts everywhere – from the home feed, search results, and the Shorts shelf. |
 | **Endscreens** | Removes the suggested video overlays that appear at the end of videos. |
 | **Notifications** | Hides the notification bell and its counter in the YouTube header. |

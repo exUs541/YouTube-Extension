@@ -278,5 +278,7 @@
     "pickerClear":  { "message": "Clear selection" },
     "pickAdd":  { "message": "Add to your selection" },
     "pickRemove":  { "message": "Remove from your selection" },
-    "watchedOnYouTube":  { "message": "Also hide played videos on YouTube" }
+    "watchedOnYouTube":  { "message": "Also hide played videos on YouTube" },
+    "commentsButtonHide":  { "message": "Hide comments" },
+    "commentsButtonShow":  { "message": "Show comments" }
 }
