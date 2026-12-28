@@ -109,6 +109,7 @@
         refilter();             // Filter all videos on the page
         if (settings.sidepanelSettings.autoExpandSubs) autoExpandSubscriptions();
         settingsLoaded = true;
+        updateCommentsButton();
         replaceLogoIcon();
         scheduleSubCount();     // Show / hide the subscription counter
         updatePip();
@@ -141,6 +142,8 @@
   });
 
   YTFSort.start(listSidebarChannels);
+
+  YTFCommentsButton.start(toggleComments);
 
   // Beim ersten Laden der Seite → Einstellungen laden
   loadSettings();
@@ -400,9 +403,7 @@
     // Prüfen ob wir uns auf einer Kanal-Seite befinden (für Kanal-spezifische Regeln)
     const currentChannel = getCurrentPageChannel();
     // Suche nach einer Kanal-Regel für den aktuell besuchten Kanal:
-    const rule = settings.channelRules.find(
-      r => r.handle === currentChannel.handle || r.name === currentChannel.text
-    );
+    const rule = findChannelRule(settings.channelRules, currentChannel);
 
     // Aktive Regeln zusammenstellen:
     // Wenn es eine Kanal-Regel gibt, hat sie Vorrang über die globale Einstellung.
@@ -443,7 +444,42 @@
     body.classList.toggle('side-hide-legal',   !!s.hideLegal);
     body.classList.toggle('side-hide-guide',   !!s.hideGuide);
 
+    updateCommentsButton();
     handleRedirection(activeRules.redirectHomeToSubs);
+  }
+
+
+  // ════════════════════════════════════════════════════════════
+  // COMMENTS BUTTON (watch page)
+  // ════════════════════════════════════════════════════════════
+  //
+  function findChannelRule(rules, channel) {
+    return rules.find(r => r.handle === channel.handle || r.name === channel.text);
+  }
+
+  function updateCommentsButton() {
+    YTFCommentsButton.render({
+      enabled: extensionEnabled && settingsLoaded,
+      hidden: document.body.classList.contains('hide-comments')
+    });
+  }
+
+  // The button changes what currently applies: the channel's rule if it has
+  // one, otherwise the general "Comments" setting of the popup. Saving it makes
+  // every open tab load the settings again.
+  function toggleComments() {
+    const hide = !document.body.classList.contains('hide-comments');
+    const channel = getCurrentPageChannel();
+    YTFStore.load(['detoxSettings', 'channelRules'], data => {
+      const rules = data.channelRules || [];
+      const rule = findChannelRule(rules, channel);
+      if (rule) {
+        rule.rules.hideComments = hide;
+        YTFStore.save({ channelRules: rules });
+      } else {
+        YTFStore.save({ detoxSettings: { ...data.detoxSettings, hideComments: hide } });
+      }
+    });
   }
 
 
@@ -1639,6 +1675,7 @@
 
     // Remove the subscription counter:
     removeSubCount();
+    YTFCommentsButton.remove();
 
     // Reset logo redirect listener:
     const logo = document.querySelector('a#logo');

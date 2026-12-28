@@ -35,13 +35,31 @@
     return found;
   }
 
+  // The card's data. YouTube keeps it in `rawProps.data` (a function that returns
+  // it) and, in older versions, in `data`. Since December 2026 `data` can be a
+  // Symbol, which must not hide the real data behind it: try every place and
+  // keep the ones that hold an object.
+  function dataOf(el) {
+    const places = [() => el.rawProps?.data, () => el.componentProps?.data, () => el.data];
+    const found = [];
+    for (const place of places) {
+      try {
+        const value = place();
+        const data = typeof value === 'function' ? value() : value;
+        if (data && typeof data === 'object') found.push(data);
+      } catch (error) { /* try the next place */ }
+    }
+    return found;
+  }
+
   // wanted: 'first' (hide / not interested) or 'channel' (don't recommend channel)
   function commandOf(card, wanted = 'first') {
     for (const el of [card, card.querySelector('yt-lockup-view-model')]) {
-      const data = el && (el.data || el.rawProps?.data || el.componentProps?.data);
-      const commands = feedbackCommands(typeof data === 'function' ? data() : data);
-      const command = wanted === 'channel' ? commands[1] : commands[0];
-      if (command) return command;
+      for (const data of el ? dataOf(el) : []) {
+        const commands = feedbackCommands(data);
+        const command = wanted === 'channel' ? commands[1] : commands[0];
+        if (command) return command;
+      }
     }
     return null;
   }
