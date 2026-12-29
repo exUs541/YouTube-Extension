@@ -233,13 +233,13 @@ The **Blocked** tab is for **completely blocking channels**. When you block a ch
 ### How to Block a Channel
 
 #### Method 1: Via the Popup
-1. Go to the **Blocked** tab (🚫)
+1. Go to the **Blocked** tab
 2. Type the channel handle in the input field (e.g., `@ChannelName`)
 3. Click **"Add"**
 4. Done! All videos from this channel are now hidden
 
 #### Method 2: Directly on YouTube
-On video cards of channels you don't subscribe to, you'll see a small **🚫 icon** right next to the channel name. This appears on:
+On video cards of channels you don't subscribe to, you'll see a small red **block icon** (a crossed circle) right next to the channel name. This appears on:
 - The homepage
 - Search results
 - The recommendation sidebar (when watching a video)
@@ -249,7 +249,7 @@ Channels you subscribe to get no icon; the Subscriptions page has none at all. T
 
 **To block a channel:**
 1. Find any video from the channel you want to block
-2. Click the **🚫** icon next to the channel name
+2. Click the **block icon** next to the channel name
 3. The video disappears instantly, and all other videos from that channel will be hidden too
 
 ### Managing Blocked Channels
@@ -320,7 +320,7 @@ You can always check what's new in the **Changelog** tab (📜) inside the exten
 ### ❓ Nothing happens after I change settings
 **Solution:** Refresh the YouTube page (`F5` or `Ctrl+R`). Most settings take effect instantly, but sometimes YouTube's dynamic content needs a page reload.
 
-### ❓ The 🚫 block button doesn't appear next to channel names
+### ❓ The block button doesn't appear next to channel names
 **Possible causes:**
 1. You subscribe to the channel: those get no block button
 2. The extension might not be loaded – go to `chrome://extensions` and check if it's enabled
