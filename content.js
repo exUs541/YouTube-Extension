@@ -200,7 +200,7 @@
         body.ytf-swap-active ytd-watch-flexy #secondary-inner > #playlist { max-height: 42vh !important; }
         /* Theater mode: the video makes room and the right column moves up beside it. */
         body.ytf-swap-theater ytd-watch-flexy #full-bleed-container {
-            width: calc(100% - var(--ytf-column-width) - 16px) !important; /* 16px gap */
+            width: calc(100% - var(--ytf-column-space) - 16px) !important; /* 16px gap */
             min-width: 0 !important;
         }
         body.ytf-swap-theater ytd-watch-flexy #secondary { margin-top: calc(-1 * var(--ytf-column-lift)) !important; }
@@ -1921,7 +1921,9 @@
   }
 
   // In theater mode the video spans the page and the right column starts below
-  // it. Narrow the video by the column's width and pull the column up beside it.
+  // it. End the video before the column's left edge and pull the column up
+  // beside it. The column's width is not enough: in a wide window YouTube centers
+  // its columns, which leaves room to the right of the column.
   // Not in fullscreen, and not while YouTube hides the comments (live streams
   // show their chat in a layout of YouTube's own).
   function placeColumnInTheater(watch, comments) {
@@ -1937,9 +1939,10 @@
       const box = column.getBoundingClientRect();
       const lifted = was ? parseFloat(body.style.getPropertyValue('--ytf-column-lift')) || 0 : 0;
       const lift = Math.round(box.top + lifted - video.getBoundingClientRect().top) + 'px';
-      const width = Math.round(box.width) + 'px';
-      if (body.style.getPropertyValue('--ytf-column-width') !== width) changed = true;
-      body.style.setProperty('--ytf-column-width', width);
+      // From the column's left edge to the right edge of the video's area.
+      const space = Math.round(video.parentElement.getBoundingClientRect().right - box.left) + 'px';
+      if (body.style.getPropertyValue('--ytf-column-space') !== space) changed = true;
+      body.style.setProperty('--ytf-column-space', space);
       body.style.setProperty('--ytf-column-lift', lift);
     }
     body.classList.toggle('ytf-swap-theater', beside);

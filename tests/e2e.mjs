@@ -116,10 +116,15 @@ function page(url) {
     <ytd-guide-entry-renderer id="header-entry"><a href="/feed/subscriptions"><yt-formatted-string class="title">Subscriptions</yt-formatted-string></a></ytd-guide-entry-renderer>
     ${['Alpha', 'Beta', 'Gamma'].map(guideEntry).join('')}
   </ytd-guide-section-renderer></ytd-guide-renderer>`}
-  ${pathname === '/watch' ? `<ytd-watch-flexy><ytd-watch-metadata>
-    <ytd-channel-name><a href="/@alpha">Alpha</a></ytd-channel-name>
-    <div id="actions"><div id="top-level-buttons-computed"></div></div>
-  </ytd-watch-metadata><ytd-comments id="comments">Comments</ytd-comments></ytd-watch-flexy>` : ''}
+  ${pathname === '/watch' ? `<ytd-watch-flexy is-two-columns_ theater style="display:block;flex:1">
+    <div id="full-bleed-container" style="height:200px;background:#000"></div>
+    <div id="columns" style="display:flex;justify-content:center">
+      <div id="primary" style="width:200px"><ytd-watch-metadata>
+        <ytd-channel-name><a href="/@alpha">Alpha</a></ytd-channel-name>
+        <div id="actions"><div id="top-level-buttons-computed"></div></div>
+      </ytd-watch-metadata><ytd-comments id="comments" style="display:block">Comments</ytd-comments></div>
+      <div id="secondary" style="width:120px"><div id="secondary-inner"><div id="related"></div></div></div>
+    </div></ytd-watch-flexy>` : ''}
   <ytd-browse page-subtype="${subtype}">${header}<ytd-rich-grid-renderer><div id="contents">
     ${VIDEOS.map(card).join('')}
   </div></ytd-rich-grid-renderer></ytd-browse>
@@ -767,6 +772,18 @@ try {
   check('comments button: changes the rule of the channel, not the general setting',
     [await tab.evaluate(COMMENTS), after.channelRules[0].rules.hideComments, after.detoxSettings.hideComments],
     [true, false, false]);
+  // Comments beside the video in theater mode, with YouTube's columns centered as
+  // in a wide window: the video must end before the comments, also after the
+  // button hid and showed them.
+  const GAP = `Math.round(document.querySelector('#secondary').getBoundingClientRect().left
+    - document.querySelector('#full-bleed-container').getBoundingClientRect().right)`;
+  await save({ channelRules: [], detoxSettings: { ...kept.detoxSettings, swapComments: true, hideComments: false } });
+  await sleep(1000);
+  check('theater: the video ends before the comments', await tab.evaluate(GAP), 16);
+  await tab.click('.ytf-comments-btn');
+  await tab.click('.ytf-comments-btn');
+  await sleep(1000);
+  check('theater: also after hiding and showing them', await tab.evaluate(GAP), 16);
   await save({ channelRules: kept.channelRules || [], detoxSettings: kept.detoxSettings || {} });
 
   // Sync refuses items over 8 KB: a long list of blocked channels must not be
