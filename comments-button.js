@@ -59,8 +59,10 @@
   // the button is missing or its state changed.
   function render({ enabled, hidden }) {
     // YouTube hides the whole section where a video has no comments (live chat).
+    // While the user hides the comments the button stays in any case: it is
+    // the way to bring them back.
     const usable = enabled && location.pathname === '/watch' &&
-      !document.querySelector('ytd-watch-flexy ytd-comments#comments')?.hidden;
+      (hidden || !document.querySelector('ytd-watch-flexy ytd-comments#comments')?.hidden);
     const actions = usable && document.querySelector(ACTIONS);
     if (!actions) {
       if (button) remove();

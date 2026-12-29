@@ -116,7 +116,8 @@ document.addEventListener('DOMContentLoaded', () => {
         visible:  svgIcon('<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>'),
         hidden:   svgIcon('<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>'),
         active:   svgIcon('<polyline points="20 6 9 17 4 12"/>'),
-        inactive: svgIcon('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>')
+        inactive: svgIcon('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'),
+        expand:   svgIcon('<polyline points="6 9 12 15 18 9"/>')
     };
 
     // Shows one of the four icons inside a toggle element.
@@ -444,7 +445,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const card = document.createElement('div');
             card.className = `channel-card ${expandedChannels.has(rule.handle) ? 'expanded' : ''}`;
             card.innerHTML = `
-                <div class="card-header" role="button" tabindex="0"><div class="card-title">${escapeHtml(rule.name || rule.handle)}</div><div class="expand-icon" aria-hidden="true">▼</div></div>
+                <div class="card-header" role="button" tabindex="0"><div class="card-title">${escapeHtml(rule.name || rule.handle)}</div><div class="expand-icon" aria-hidden="true">${ICONS.expand}</div></div>
                 <div class="card-body">
                     <div class="keyword-row">
                         <label data-i18n="ruleKeywords">${getMsg('ruleKeywords')}</label>
@@ -711,7 +712,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                 chrome.storage.local.set({ watchedVideos: merged }, () => {
                                     loadAll();
                                     notifyRefresh();
-                                    alert('✅ Settings imported successfully!');
+                                    alert('Settings imported successfully!');
                                 });
                             });
                         });

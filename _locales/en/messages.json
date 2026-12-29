@@ -233,10 +233,10 @@
                        "message":  "Export settings before uninstalling. Import to restore after reinstalling."
                    },
     "exportBtn":  {
-                      "message":  "⬇️ Export Settings"
+                      "message":  "Export Settings"
                   },
     "importBtn":  {
-                      "message":  "⬆️ Import Settings"
+                      "message":  "Import Settings"
                   },
     "syncNativeHide": {
                         "message":  "Native Hide Sync (Beta)"

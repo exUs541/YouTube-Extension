@@ -229,14 +229,16 @@ input[type="color"] { width: 36px; height: 30px; padding: 2px; border: 1px solid
 
 .backup-hint { margin: 0 0 8px; color: var(--muted); }
 .backup-row { display: flex; gap: 8px; }
-.backup-btn { flex: 1; }
+.backup-btn { display: inline-flex; flex: 1; align-items: center; justify-content: center; gap: 6px; }
+.backup-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
 
 /* ── Channel cards ────────────────────────────────────── */
 .channel-card { margin-bottom: 8px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); }
 .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 12px; cursor: pointer; }
 .card-header:hover { background: var(--hover); }
 .card-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.expand-icon { font-size: 9px; color: var(--muted); transition: transform .15s ease; }
+.expand-icon { display: flex; color: var(--muted); transition: transform .15s ease; }
+.expand-icon svg { width: 14px; height: 14px; }
 .channel-card.expanded .expand-icon { transform: rotate(180deg); }
 .card-body { max-height: 0; overflow: hidden; padding: 0 12px; transition: max-height .2s ease; background: var(--surface); }
 .channel-card.expanded .card-body { max-height: 420px; padding: 10px 12px 12px; }

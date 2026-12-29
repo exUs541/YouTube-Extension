@@ -22,7 +22,7 @@
  * - 'ytd-video-renderer'           → Ein Video in den Suchergebnissen
  * - 'ytd-thumbnail'                → Der Thumbnail-Bereich (Preview-Bild) eines Videos
  * - 'ytd-channel-name'             → Das Element, das den Kanalnamen enthält
- * - '.ytf-block-btn'               → UNSER eigenes 🚫-Schaltflächen-Element
+ * - '.ytf-block-btn'               → our own block button
  * ============================================================
  */
 
@@ -333,26 +333,25 @@
         body.yt-redirect-logo a#logo { pointer-events: none; }
 
         /* ════════════════════════════════════════════════════
-         * 🚫 BLOCK-BUTTON NEBEN DEM KANALNAMEN
+         * BLOCK-BUTTON NEBEN DEM KANALNAMEN
          * ════════════════════════════════════════════════════
          *
          * Dieser Button erscheint IMMER direkt neben dem Kanalnamen.
          * So ist klar, dass der KANAL blockiert wird (nicht das Video).
          *
          * WIE ÄNDERE ICH DAS AUSSEHEN?
-         * - Größe:    font-size (z.B. 14px statt 12px)
+         * - Größe:    size of the icon, blockIcon() (13px by default)
          * - Abstand:  margin-left (Abstand zum Kanalnamen)
-         * - Farbe:    color (Emoji-Farbe kann nicht geändert werden,
-         *             aber man könnte 🚫 durch ✖ oder ❌ ersetzen)
+         * - Farbe:    color (the icon takes this colour)
          * ════════════════════════════════════════════════════ */
         .ytf-block-btn {
           background: none;        /* Kein Hintergrund — sieht aus wie ein Icon */
           border: none;
           cursor: pointer;
-          font-size: 12px;         /* Kleine Größe, dezent neben dem Kanalnamen */
+          color: #e5484d;          /* Red in light and dark */
           margin-left: 4px;        /* Abstand zum Kanalnamen */
           padding: 0 2px;
-          opacity: 0.5;            /* Halbtransparent — dezent aber sichtbar */
+          opacity: 0.75;           /* Halbtransparent — dezent aber sichtbar */
           transition: opacity 0.2s, transform 0.2s;
           vertical-align: middle;  /* Vertikal am Kanalnamen ausgerichtet */
           display: inline;         /* Inline neben dem Text */
@@ -1291,10 +1290,26 @@
     videoNode.querySelectorAll('.ytf-block-btn').forEach(btn => { btn.title = title; });
   }
 
+  // The "no entry" sign of all block buttons. Built node by node: YouTube
+  // refuses markup inserted as text.
+  function blockIcon(size = 13) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    const set = (el, attrs) => Object.entries(attrs).forEach(([name, value]) => el.setAttribute(name, value));
+    set(svg, { viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor',
+      'stroke-width': 2.5, 'stroke-linecap': 'round', 'aria-hidden': 'true' });
+    const circle = document.createElementNS(ns, 'circle');
+    set(circle, { cx: 12, cy: 12, r: 9 });
+    const line = document.createElementNS(ns, 'path');
+    set(line, { d: 'M5.6 5.6l12.8 12.8' });
+    svg.append(circle, line);
+    return svg;
+  }
+
   function createBlockButton(videoNode) {
     const btn = document.createElement('button');
     btn.className = 'ytf-block-btn';
-    btn.textContent = '🚫';
+    btn.append(blockIcon());
 
     // Click-Handler: Kanal blockieren
     btn.addEventListener('click', (e) => {
@@ -1756,13 +1771,13 @@
       if (channelTitleEl) {
         const iconBtn = document.createElement('button');
         iconBtn.className = 'ytf-block-channel-name-icon';
-        iconBtn.textContent = '🚫';
+        iconBtn.append(blockIcon(22));
         iconBtn.title = `Block this channel`;
         Object.assign(iconBtn.style, {
           background:    'none',
           border:        'none',
           cursor:        'pointer',
-          fontSize:      '20px',
+          color:         '#e5484d',
           marginLeft:    '10px',
           opacity:       '0.6',
           verticalAlign: 'middle',
@@ -1795,7 +1810,7 @@
 
       const headerBtn = document.createElement('button');
       headerBtn.className = 'ytf-block-channel-header';
-      headerBtn.textContent = '🚫 Block Channel';
+      headerBtn.append(blockIcon(18), 'Block Channel');
       Object.assign(headerBtn.style, {
         backgroundColor: '#cc0000',
         color:           'white',
@@ -1808,6 +1823,7 @@
         fontSize:        '14px',
         display:         'inline-flex',
         alignItems:      'center',
+        gap:             '6px',
         marginLeft:      '8px',
         flexShrink:      '0',
         transition:      'background-color 0.2s'
